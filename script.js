@@ -112,20 +112,10 @@ const sectionTargets = sectionHashes
 
 let showingAllProjects = false;
 let activeProjectIndex = 0;
-let projectTimer = null;
-let countdownRemaining = 5000;
-let countdownStartedAt = 0;
-let projectExplicitlyPaused = false;
-let projectTemporarilyPaused = false;
-let projectInViewport = false;
-let projectAnimating = false;
+let projectAutoplay;
 let touchStartX = 0;
-
-const selectedWorkPlayToggle = document.getElementById("project-play-toggle");
-
 const renderProjects = () => {
   if (!projectList) return;
-  projectList.classList.add("selected-work-orbit-list");
 
   const visibleProjects = showingAllProjects
     ? projects
@@ -134,7 +124,7 @@ const renderProjects = () => {
   projectList.innerHTML = `<div class="project-track">${visibleProjects
     .map(
       (project) => `
-        <article class="project-row selected-work-orbit-source${project.reverse ? " reverse" : ""}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
+        <article class="project-row${project.reverse ? " reverse" : ""}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
           <div class="project-image">
             <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
             <span class="project-num">${project.number}</span>
@@ -163,130 +153,42 @@ const renderProjects = () => {
     .join("");
 
   workToggle?.setAttribute("aria-expanded", String(showingAllProjects));
-  if (workToggle) workToggle.textContent = showingAllProjects ? "Show selected work" : "View all projects";
+  if (workToggle) {
+    workToggle.textContent = showingAllProjects ? "Show selected work" : "View all projects";
+  }
 
   updateProjectCarousel();
-  resetProjectCountdown();
+  startProjectAutoplay();
 };
 
-const visibleProjectCount = () => projectList?.querySelectorAll(".selected-work-orbit-source").length || 0;
+const visibleProjectCount = () => projectList?.querySelectorAll(".project-row").length || 0;
 
 const updateProjectCarousel = () => {
   const track = projectList?.querySelector(".project-track");
-  const cards = Array.from(projectList?.querySelectorAll(".selected-work-orbit-source") || []);
   const dots = Array.from(carouselDots?.querySelectorAll(".carousel-dot") || []);
   if (!track) return;
 
   track.style.transform = `translateX(-${activeProjectIndex * 100}%)`;
-  cards.forEach((card, index) => {
-    const isActive = index === activeProjectIndex;
-    card.setAttribute("aria-hidden", String(!isActive));
-    card.querySelectorAll("a, button").forEach((control) => control.tabIndex = isActive ? 0 : -1);
-  });
-
   dots.forEach((dot, index) => {
     const isActive = index === activeProjectIndex;
-    if (isActive) {
-      dot.classList.remove("is-active", "selected-work-orbit-progress-paused");
-      void dot.offsetWidth;
-    }
     dot.classList.toggle("is-active", isActive);
-    dot.classList.remove("selected-work-orbit-progress-paused");
     dot.setAttribute("aria-current", String(isActive));
   });
 };
 
-const shouldAutoPlay = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches && projectInViewport && !projectExplicitlyPaused && !projectTemporarilyPaused && !document.hidden && !projectAnimating && visibleProjectCount() > 1;
-
-const stopProjectCountdown = () => {
-  if (projectTimer) window.clearTimeout(projectTimer);
-  projectTimer = null;
-};
-
-const resetProjectCountdown = () => {
-  stopProjectCountdown();
-  countdownRemaining = 5000;
-  updateProjectCarousel();
-  startProjectCountdown();
-};
-
-const pauseProjectCountdown = () => {
-  if (projectTimer) {
-    countdownRemaining = Math.max(0, countdownRemaining - (Date.now() - countdownStartedAt));
-  }
-  stopProjectCountdown();
-  carouselDots?.querySelector(".is-active")?.classList.add("selected-work-orbit-progress-paused");
-};
-
-const startProjectCountdown = () => {
-  stopProjectCountdown();
-  if (!shouldAutoPlay()) {
-    carouselDots?.querySelector(".is-active")?.classList.add("selected-work-orbit-progress-paused");
-    return;
-  }
-
-  carouselDots?.querySelector(".is-active")?.classList.remove("selected-work-orbit-progress-paused");
-  countdownStartedAt = Date.now();
-  projectTimer = window.setTimeout(() => {
-    countdownRemaining = 5000;
-    changeProject(1);
-  }, countdownRemaining);
-};
-
-const createOrbitalClone = (card) => {
-  const clone = card.cloneNode(true);
-  clone.classList.remove("selected-work-orbit-source");
-  clone.classList.add("selected-work-orbit-card");
-  clone.setAttribute("aria-hidden", "true");
-  clone.querySelectorAll("a, button").forEach((control) => control.tabIndex = -1);
-  projectList.appendChild(clone);
-  return clone;
-};
-
 const changeProject = (direction) => {
   const count = visibleProjectCount();
-  if (count < 2 || projectAnimating) return;
+  if (count < 2) return;
+  activeProjectIndex = (activeProjectIndex + direction + count) % count;
+  updateProjectCarousel();
+};
 
-  stopProjectCountdown();
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    activeProjectIndex = (activeProjectIndex + direction + count) % count;
-    updateProjectCarousel();
-    resetProjectCountdown();
-    return;
-  }
+const stopProjectAutoplay = () => window.clearInterval(projectAutoplay);
 
-  const cards = Array.from(projectList?.querySelectorAll(".selected-work-orbit-source") || []);
-  const outgoing = cards[activeProjectIndex];
-  const nextIndex = (activeProjectIndex + direction + count) % count;
-  const incoming = cards[nextIndex];
-  if (!outgoing || !incoming) return;
-
-  projectAnimating = true;
-  countdownRemaining = 5000;
-  const outgoingClone = createOrbitalClone(outgoing);
-  const incomingClone = createOrbitalClone(incoming);
-  const travel = window.innerWidth <= 768 ? Math.min(window.innerWidth * 0.22, 120) : Math.min(projectList.clientWidth * 0.16, 150);
-  const forward = direction > 0;
-
-  outgoingClone.animate([
-    { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1 },
-    { transform: `translate3d(${forward ? -travel : travel}px, 28px, 0) scale(0.82) rotate(${forward ? -10 : 10}deg)`, opacity: 0.78, offset: 1 }
-  ], { duration: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
-
-  incomingClone.animate([
-    { transform: `translate3d(${forward ? travel : -travel}px, 28px, 0) scale(0.82) rotate(${forward ? 10 : -10}deg)`, opacity: 0 },
-    { transform: `translate3d(${forward ? travel * 0.35 : -travel * 0.35}px, 12px, 0) scale(0.92) rotate(${forward ? 4 : -4}deg)`, opacity: 0.85, offset: 0.72 },
-    { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 1 }
-  ], { duration: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
-
-  window.setTimeout(() => {
-    activeProjectIndex = nextIndex;
-    outgoingClone.remove();
-    incomingClone.remove();
-    projectAnimating = false;
-    updateProjectCarousel();
-    resetProjectCountdown();
-  }, 850);
+const startProjectAutoplay = () => {
+  stopProjectAutoplay();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || visibleProjectCount() < 2) return;
+  projectAutoplay = window.setInterval(() => changeProject(1), 4600);
 };
 
 renderProjects();
@@ -322,38 +224,26 @@ intentChips.forEach((chip) => {
 });
 
 projectPrevious?.addEventListener("click", () => {
-  countdownRemaining = 5000;
   changeProject(-1);
-  resetProjectCountdown();
+  startProjectAutoplay();
 });
 
 projectNext?.addEventListener("click", () => {
-  countdownRemaining = 5000;
   changeProject(1);
-  resetProjectCountdown();
+  startProjectAutoplay();
 });
 
 carouselDots?.addEventListener("click", (event) => {
   const dot = event.target.closest(".carousel-dot");
-  if (!dot || projectAnimating) return;
+  if (!dot) return;
   activeProjectIndex = Array.from(carouselDots.children).indexOf(dot);
   updateProjectCarousel();
-  resetProjectCountdown();
-});
-
-selectedWorkPlayToggle?.addEventListener("click", () => {
-  projectExplicitlyPaused = !projectExplicitlyPaused;
-  selectedWorkPlayToggle.setAttribute("aria-pressed", String(projectExplicitlyPaused));
-  selectedWorkPlayToggle.setAttribute("aria-label", projectExplicitlyPaused ? "Play automatic project playback" : "Pause automatic project playback");
-  selectedWorkPlayToggle.textContent = projectExplicitlyPaused ? "▶" : "Ⅱ";
-  if (projectExplicitlyPaused) pauseProjectCountdown();
-  else startProjectCountdown();
+  startProjectAutoplay();
 });
 
 projectList?.addEventListener("pointerdown", (event) => {
   touchStartX = event.clientX;
-  if (event.pointerType !== "mouse") projectTemporarilyPaused = true;
-  pauseProjectCountdown();
+  stopProjectAutoplay();
 });
 
 projectList?.addEventListener("pointermove", (event) => {
@@ -380,75 +270,24 @@ projectList?.addEventListener("pointerout", (event) => {
 
 projectList?.addEventListener("pointerup", (event) => {
   const swipeDistance = event.clientX - touchStartX;
-  if (Math.abs(swipeDistance) > 42) {
-    countdownRemaining = 5000;
-    changeProject(swipeDistance > 0 ? -1 : 1);
-  }
-  projectTemporarilyPaused = false;
-  resetProjectCountdown();
+  if (Math.abs(swipeDistance) > 42) changeProject(swipeDistance > 0 ? -1 : 1);
+  startProjectAutoplay();
 });
 
-projectList?.addEventListener("pointercancel", () => {
-  projectTemporarilyPaused = false;
-  startProjectCountdown();
-});
-
-projectList?.addEventListener("mouseenter", () => {
-  projectTemporarilyPaused = true;
-  pauseProjectCountdown();
-});
-
-projectList?.addEventListener("mouseleave", () => {
-  projectTemporarilyPaused = false;
-  startProjectCountdown();
-});
-
-projectList?.addEventListener("focusin", () => {
-  projectTemporarilyPaused = true;
-  pauseProjectCountdown();
-});
-
-projectList?.addEventListener("focusout", () => {
-  projectTemporarilyPaused = false;
-  startProjectCountdown();
-});
-
+projectList?.addEventListener("pointercancel", startProjectAutoplay);
+projectList?.addEventListener("mouseenter", stopProjectAutoplay);
+projectList?.addEventListener("mouseleave", startProjectAutoplay);
+projectList?.addEventListener("focusin", stopProjectAutoplay);
+projectList?.addEventListener("focusout", startProjectAutoplay);
 projectList?.addEventListener("keydown", (event) => {
-  if (event.key === "ArrowLeft") {
-    countdownRemaining = 5000;
-    changeProject(-1);
-  }
-  if (event.key === "ArrowRight") {
-    countdownRemaining = 5000;
-    changeProject(1);
-  }
+  if (event.key === "ArrowLeft") changeProject(-1);
+  if (event.key === "ArrowRight") changeProject(1);
 });
 
-const selectedWorkSection = document.getElementById("work-gallery");
-const selectedWorkObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    projectInViewport = entry.isIntersecting;
-    if (projectInViewport) startProjectCountdown();
-    else pauseProjectCountdown();
-  });
-}, { threshold: 0.1 });
-
-if (selectedWorkSection) selectedWorkObserver.observe(selectedWorkSection);
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pauseProjectCountdown();
-  else startProjectCountdown();
-});
-
-document.addEventListener("selectionchange", () => {
-  const selection = window.getSelection();
-  if (selection && selection.toString().trim() && selectedWorkSection?.contains(selection.anchorNode)) {
-    projectTemporarilyPaused = true;
-    pauseProjectCountdown();
-  } else if (projectTemporarilyPaused) {
-    projectTemporarilyPaused = false;
-    startProjectCountdown();
-  }
+workToggle?.addEventListener("click", () => {
+  showingAllProjects = !showingAllProjects;
+  renderProjects();
+  workToggle.focus();
 });
 
 const updateHeaderState = () => {

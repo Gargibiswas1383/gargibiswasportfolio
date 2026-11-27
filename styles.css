@@ -2161,3 +2161,65 @@ main > .hero-stage {
   }
 
 }
+
+/* Selected Work circular orbital enhancement */
+.project-list.selected-work-orbit-list {
+  position: relative;
+  overflow: hidden;
+}
+
+.project-row.selected-work-orbit-card {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.carousel-dot.is-active {
+  position: relative;
+  overflow: hidden;
+  animation: none;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.carousel-dot.is-active::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: selected-work-orbit-progress 5s linear forwards;
+}
+
+.carousel-dot.is-active.selected-work-orbit-progress-paused::before {
+  animation-play-state: paused;
+}
+
+.selected-work-orbit-pause {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@keyframes selected-work-orbit-progress {
+  to { transform: scaleX(1); }
+}
+
+@media (max-width: 768px) {
+  .selected-work-orbit-pause {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-dot.is-active::before {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

@@ -537,6 +537,7 @@ if ("IntersectionObserver" in window) {
 let selectedWorkAutoplayTimer = null;
 let selectedWorkPaused = false;
 let selectedWorkInViewport = false;
+let selectedWorkHasStarted = false;
 
 const stopSelectedWorkAutoplay = () => {
   if (selectedWorkAutoplayTimer) window.clearTimeout(selectedWorkAutoplayTimer);
@@ -547,10 +548,12 @@ const startSelectedWorkAutoplay = () => {
   stopSelectedWorkAutoplay();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!selectedWorkInViewport || selectedWorkPaused || projects.length < 2) return;
+  const delay = selectedWorkHasStarted ? 4000 : 0;
+  selectedWorkHasStarted = true;
   selectedWorkAutoplayTimer = window.setTimeout(() => {
     selectedWorkAutoplayTimer = null;
     changeProject(1);
-  }, 4000);
+  }, delay);
 };
 
 const selectedWorkSection = document.getElementById("work-gallery");

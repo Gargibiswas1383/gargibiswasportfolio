@@ -197,9 +197,82 @@ const updateProjectCarousel = () => {
   });
 };
 
+let selectedWorkTransitioning = false;
+
+const selectedWorkTransform = (slot) => {
+  if (slot === "active") return "translate(-50%, -50%) scale(1) rotate(0deg)";
+  if (slot === "left") return "translate(calc(-50% - 300px), calc(-50% + 28px)) scale(0.78) rotate(-8deg)";
+  if (slot === "right") return "translate(calc(-50% + 300px), calc(-50% + 28px)) scale(0.78) rotate(8deg)";
+  return "translate(-50%, -50%) scale(0.72) rotate(0deg)";
+};
+
 const changeProject = (direction) => {
-  activeProjectIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
-  updateProjectCarousel();
+  if (selectedWorkTransitioning || projects.length < 2) return;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    activeProjectIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
+    updateProjectCarousel();
+    return;
+  }
+
+  selectedWorkTransitioning = true;
+  const forward = direction > 0;
+  const wrappers = Array.from(projectList.querySelectorAll(".selected-work-image-wrapper"));
+  const oldActive = activeProjectIndex;
+  const oldLeft = normalizeIndex(activeProjectIndex - 1, projects.length);
+  const oldRight = normalizeIndex(activeProjectIndex + 1, projects.length);
+  const newIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
+
+  const animations = wrappers.map((wrapper, index) => {
+    let fromSlot = "hidden";
+    let toSlot = "hidden";
+
+    if (index === oldActive) {
+      fromSlot = "active";
+      toSlot = forward ? "left" : "right";
+    } else if (index === oldLeft) {
+      fromSlot = "left";
+      toSlot = forward ? "hidden" : "active";
+    } else if (index === oldRight) {
+      fromSlot = "right";
+      toSlot = forward ? "active" : "hidden";
+    } else if (index === newIndex) {
+      fromSlot = "hidden";
+      toSlot = forward ? "right" : "left";
+    }
+
+    const midpointSlot = fromSlot === "active"
+      ? (forward ? "left" : "right")
+      : (toSlot === "active" ? "active" : "hidden");
+
+    wrapper.style.zIndex = fromSlot === "hidden" ? "1" : "4";
+
+    return wrapper.animate([
+      { transform: selectedWorkTransform(fromSlot), opacity: fromSlot === "hidden" ? 0 : 1 },
+      { transform: selectedWorkTransform(midpointSlot), opacity: midpointSlot === "hidden" ? 0 : 0.92, offset: 0.46 },
+      { transform: selectedWorkTransform(toSlot), opacity: toSlot === "hidden" ? 0 : 1 }
+    ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
+  });
+
+  const heading = document.getElementById("selected-work-active-heading");
+  const link = document.getElementById("selected-work-active-link");
+  heading?.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 220, easing: "ease", fill: "forwards" });
+  link?.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 220, easing: "ease", fill: "forwards" });
+
+  Promise.all(animations.map((animation) => animation.finished.catch(() => {}))).then(() => {
+    animations.forEach((animation) => animation.cancel());
+    wrappers.forEach((wrapper) => wrapper.style.zIndex = "");
+
+    activeProjectIndex = newIndex;
+    selectedWorkTransitioning = false;
+    updateProjectCarousel();
+
+    heading?.getAnimations().forEach((animation) => animation.cancel());
+    link?.getAnimations().forEach((animation) => animation.cancel());
+    heading?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 220, easing: "ease", fill: "forwards" });
+    link?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 220, easing: "ease", fill: "forwards" });
+    startSelectedWorkAutoplay();
+  });
 };
 
 renderProjects();
@@ -423,3 +496,58 @@ if ("IntersectionObserver" in window) {
 } else {
   statNumbers.forEach(animateCounter);
 }
+
+let selectedWorkAutoplayTimer = null;
+let selectedWorkPaused = false;
+let selectedWorkInViewport = false;
+
+const stopSelectedWorkAutoplay = () => {
+  if (selectedWorkAutoplayTimer) window.clearTimeout(selectedWorkAutoplayTimer);
+  selectedWorkAutoplayTimer = null;
+};
+
+const startSelectedWorkAutoplay = () => {
+  stopSelectedWorkAutoplay();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!selectedWorkInViewport || selectedWorkPaused || projects.length < 2) return;
+  selectedWorkAutoplayTimer = window.setTimeout(() => {
+    selectedWorkAutoplayTimer = null;
+    changeProject(1);
+  }, 4000);
+};
+
+const selectedWorkSection = document.getElementById("work-gallery");
+const selectedWorkObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    selectedWorkInViewport = entry.isIntersecting;
+    if (selectedWorkInViewport) startSelectedWorkAutoplay();
+    else stopSelectedWorkAutoplay();
+  });
+}, { threshold: 0.12 });
+
+if (selectedWorkSection) selectedWorkObserver.observe(selectedWorkSection);
+
+projectList?.addEventListener("mouseenter", () => {
+  selectedWorkPaused = true;
+  stopSelectedWorkAutoplay();
+});
+
+projectList?.addEventListener("mouseleave", () => {
+  selectedWorkPaused = false;
+  startSelectedWorkAutoplay();
+});
+
+projectList?.addEventListener("focusin", () => {
+  selectedWorkPaused = true;
+  stopSelectedWorkAutoplay();
+});
+
+projectList?.addEventListener("focusout", () => {
+  selectedWorkPaused = false;
+  startSelectedWorkAutoplay();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopSelectedWorkAutoplay();
+  else startSelectedWorkAutoplay();
+});

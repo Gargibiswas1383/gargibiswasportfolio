@@ -110,20 +110,21 @@ const sectionTargets = sectionHashes
   .map((href) => document.querySelector(href))
   .filter(Boolean);
 
-let showingAllProjects = false;
+let showingAllProjects = true;
 let activeProjectIndex = 0;
-let projectAutoplay;
 let touchStartX = 0;
+
+const getCarouselProjects = () => showingAllProjects
+  ? projects
+  : projects.filter((project) => project.featured);
+
 const renderProjects = () => {
   if (!projectList) return;
 
-  const visibleProjects = showingAllProjects
-    ? projects
-    : projects.filter((project) => project.featured);
-
-  projectList.innerHTML = `<div class="project-track">${visibleProjects
-    .map(
-      (project) => `
+  const visibleProjects = getCarouselProjects();
+  projectList.innerHTML = `<div class="project-track selected-work-static-track">${visibleProjects
+    .map((project, index) => `
+      <div class="selected-work-static-wrapper" data-project-index="${index}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
         <article class="project-row${project.reverse ? " reverse" : ""}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
           <div class="project-image">
             <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
@@ -131,21 +132,16 @@ const renderProjects = () => {
           </div>
           <div class="project-copy">
             <p class="project-kicker">Case study · ${project.number}</p>
-            <div class="chips project-tags">
-              ${project.tags.map((tag) => `<span>${tag}</span>`).join("")}
-            </div>
+            <div class="chips project-tags">${project.tags.map((tag) => `<span>${tag}</span>`).join("")}</div>
             <h3>${project.title}</h3>
             <div class="rule"></div>
             <p>${project.description}</p>
             <a class="cta cta-dark" href="${project.link}" target="_blank" rel="noopener noreferrer">
-              <span>View Project</span>
-              ${iconMarkup.arrowUpRight}
+              <span>View Project</span>${iconMarkup.arrowUpRight}
             </a>
           </div>
         </article>
-      `
-    )
-    .join("")}</div>`;
+      </div>`).join("")}</div>`;
 
   activeProjectIndex = 0;
   carouselDots.innerHTML = visibleProjects
@@ -153,22 +149,45 @@ const renderProjects = () => {
     .join("");
 
   workToggle?.setAttribute("aria-expanded", String(showingAllProjects));
-  if (workToggle) {
-    workToggle.textContent = showingAllProjects ? "Show selected work" : "View all projects";
-  }
+  if (workToggle) workToggle.textContent = showingAllProjects ? "Show selected work" : "View all projects";
 
   updateProjectCarousel();
-  startProjectAutoplay();
 };
 
-const visibleProjectCount = () => projectList?.querySelectorAll(".project-row").length || 0;
+const visibleProjectCount = () => projectList?.querySelectorAll(".selected-work-static-wrapper").length || 0;
+
+const normalizeIndex = (index, count) => (index + count) % count;
 
 const updateProjectCarousel = () => {
-  const track = projectList?.querySelector(".project-track");
+  const wrappers = Array.from(projectList?.querySelectorAll(".selected-work-static-wrapper") || []);
   const dots = Array.from(carouselDots?.querySelectorAll(".carousel-dot") || []);
-  if (!track) return;
+  const count = wrappers.length;
+  if (!count) return;
 
-  track.style.transform = `translateX(-${activeProjectIndex * 100}%)`;
+  activeProjectIndex = normalizeIndex(activeProjectIndex, count);
+
+  wrappers.forEach((wrapper, index) => {
+    wrapper.classList.remove("is-selected-work-active", "is-selected-work-left", "is-selected-work-right", "is-selected-work-hidden");
+
+    let position = "hidden";
+    if (index === activeProjectIndex) position = "active";
+    else if (index === normalizeIndex(activeProjectIndex - 1, count)) position = "left";
+    else if (index === normalizeIndex(activeProjectIndex + 1, count)) position = "right";
+
+    wrapper.classList.add(`is-selected-work-${position}`);
+    wrapper.setAttribute("aria-hidden", String(position !== "active"));
+
+    const button = wrapper.querySelector(".cta");
+    if (button) {
+      button.style.visibility = position === "active" ? "visible" : "hidden";
+      button.tabIndex = position === "active" ? 0 : -1;
+    }
+
+    wrapper.querySelectorAll("a, button").forEach((control) => {
+      if (control !== button) control.tabIndex = position === "active" ? 0 : -1;
+    });
+  });
+
   dots.forEach((dot, index) => {
     const isActive = index === activeProjectIndex;
     dot.classList.toggle("is-active", isActive);
@@ -179,16 +198,8 @@ const updateProjectCarousel = () => {
 const changeProject = (direction) => {
   const count = visibleProjectCount();
   if (count < 2) return;
-  activeProjectIndex = (activeProjectIndex + direction + count) % count;
+  activeProjectIndex = normalizeIndex(activeProjectIndex + direction, count);
   updateProjectCarousel();
-};
-
-const stopProjectAutoplay = () => window.clearInterval(projectAutoplay);
-
-const startProjectAutoplay = () => {
-  stopProjectAutoplay();
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || visibleProjectCount() < 2) return;
-  projectAutoplay = window.setInterval(() => changeProject(1), 4600);
 };
 
 renderProjects();
@@ -223,62 +234,32 @@ intentChips.forEach((chip) => {
   });
 });
 
-projectPrevious?.addEventListener("click", () => {
-  changeProject(-1);
-  startProjectAutoplay();
-});
-
-projectNext?.addEventListener("click", () => {
-  changeProject(1);
-  startProjectAutoplay();
-});
+projectPrevious?.addEventListener("click", () => changeProject(-1));
+projectNext?.addEventListener("click", () => changeProject(1));
 
 carouselDots?.addEventListener("click", (event) => {
   const dot = event.target.closest(".carousel-dot");
   if (!dot) return;
   activeProjectIndex = Array.from(carouselDots.children).indexOf(dot);
   updateProjectCarousel();
-  startProjectAutoplay();
+});
+
+projectList?.addEventListener("click", (event) => {
+  const wrapper = event.target.closest(".selected-work-static-wrapper");
+  if (!wrapper || wrapper.classList.contains("is-selected-work-active") || event.target.closest(".cta")) return;
+  activeProjectIndex = Number(wrapper.dataset.projectIndex);
+  updateProjectCarousel();
 });
 
 projectList?.addEventListener("pointerdown", (event) => {
   touchStartX = event.clientX;
-  stopProjectAutoplay();
-});
-
-projectList?.addEventListener("pointermove", (event) => {
-  if (event.pointerType !== "mouse") return;
-  const card = event.target.closest(".project-row");
-  if (!card) return;
-  const bounds = card.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-  const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-  card.style.setProperty("--card-tilt-x", `${x * 5}deg`);
-  card.style.setProperty("--card-tilt-y", `${-y * 5}deg`);
-  card.style.setProperty("--card-shift-x", `${x * -18}px`);
-  card.style.setProperty("--card-shift-y", `${y * -18}px`);
-});
-
-projectList?.addEventListener("pointerout", (event) => {
-  const card = event.target.closest(".project-row");
-  if (!card || card.contains(event.relatedTarget)) return;
-  card.style.removeProperty("--card-tilt-x");
-  card.style.removeProperty("--card-tilt-y");
-  card.style.removeProperty("--card-shift-x");
-  card.style.removeProperty("--card-shift-y");
 });
 
 projectList?.addEventListener("pointerup", (event) => {
   const swipeDistance = event.clientX - touchStartX;
   if (Math.abs(swipeDistance) > 42) changeProject(swipeDistance > 0 ? -1 : 1);
-  startProjectAutoplay();
 });
 
-projectList?.addEventListener("pointercancel", startProjectAutoplay);
-projectList?.addEventListener("mouseenter", stopProjectAutoplay);
-projectList?.addEventListener("mouseleave", startProjectAutoplay);
-projectList?.addEventListener("focusin", stopProjectAutoplay);
-projectList?.addEventListener("focusout", startProjectAutoplay);
 projectList?.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") changeProject(-1);
   if (event.key === "ArrowRight") changeProject(1);

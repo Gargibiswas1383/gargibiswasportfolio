@@ -2159,5 +2159,165 @@ main > .hero-stage {
   .timeline-card {
     padding: 24px 18px;
   }
+}
 
+/* Selected Work — Phase 2 static three-card layout */
+#work-gallery .project-carousel {
+  overflow: visible;
+}
+
+#work-gallery .project-list {
+  min-height: 410px;
+  overflow: visible;
+  cursor: default;
+  perspective: 1400px;
+}
+
+#work-gallery .selected-work-static-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 410px;
+  transform: none !important;
+  transition: none;
+}
+
+#work-gallery .selected-work-static-wrapper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 832px;
+  max-width: 832px;
+  transform-origin: center;
+  will-change: transform;
+  pointer-events: none;
+  opacity: 1;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-active {
+  z-index: 3;
+  transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  pointer-events: auto;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-left {
+  z-index: 2;
+  transform: translate(calc(-50% - clamp(300px, 33vw, 430px)), calc(-50% + 32px)) scale(0.80) rotate(-8deg);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-right {
+  z-index: 2;
+  transform: translate(calc(-50% + clamp(300px, 33vw, 430px)), calc(-50% + 32px)) scale(0.80) rotate(8deg);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-hidden {
+  z-index: 1;
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#work-gallery .selected-work-static-wrapper .project-row {
+  width: 832px;
+  max-width: 832px;
+  min-height: 360px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  padding: 28px;
+  overflow: hidden;
+  border-radius: 30px;
+  flex: none;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-left .project-row,
+#work-gallery .selected-work-static-wrapper.is-selected-work-right .project-row {
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.12);
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-left .cta,
+#work-gallery .selected-work-static-wrapper.is-selected-work-right .cta,
+#work-gallery .selected-work-static-wrapper.is-selected-work-hidden .cta {
+  display: none;
+}
+
+#work-gallery .selected-work-static-wrapper.is-selected-work-left .project-copy p,
+#work-gallery .selected-work-static-wrapper.is-selected-work-right .project-copy p {
+  max-width: 100%;
+}
+
+@media (max-width: 1100px) {
+  #work-gallery .selected-work-static-track {
+    min-height: 390px;
+  }
+
+  #work-gallery .selected-work-static-wrapper {
+    width: 720px;
+  }
+
+  #work-gallery .selected-work-static-wrapper .project-row {
+    width: 720px;
+    max-width: 720px;
+    min-height: 330px;
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-left {
+    transform: translate(calc(-50% - 290px), calc(-50% + 28px)) scale(0.80) rotate(-8deg);
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-right {
+    transform: translate(calc(-50% + 290px), calc(-50% + 28px)) scale(0.80) rotate(8deg);
+  }
+}
+
+@media (max-width: 768px) {
+  #work-gallery .project-list,
+  #work-gallery .selected-work-static-track {
+    min-height: 510px;
+  }
+
+  #work-gallery .selected-work-static-wrapper {
+    width: min(86vw, 620px);
+  }
+
+  #work-gallery .selected-work-static-wrapper .project-row {
+    width: 100%;
+    max-width: 100%;
+    min-height: 430px;
+    grid-template-columns: 1fr;
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-left {
+    transform: translate(calc(-50% - 54vw), calc(-50% + 20px)) scale(0.72) rotate(-5deg);
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-right {
+    transform: translate(calc(-50% + 54vw), calc(-50% + 20px)) scale(0.72) rotate(5deg);
+  }
+}
+
+@media (max-width: 520px) {
+  #work-gallery .project-list,
+  #work-gallery .selected-work-static-track {
+    min-height: 610px;
+  }
+
+  #work-gallery .selected-work-static-wrapper {
+    width: calc(100vw - 48px);
+  }
+
+  #work-gallery .selected-work-static-wrapper .project-row {
+    min-height: 540px;
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-left {
+    transform: translate(calc(-50% - 60vw), calc(-50% + 18px)) scale(0.66) rotate(-4deg);
+  }
+
+  #work-gallery .selected-work-static-wrapper.is-selected-work-right {
+    transform: translate(calc(-50% + 60vw), calc(-50% + 18px)) scale(0.66) rotate(4deg);
+  }
 }

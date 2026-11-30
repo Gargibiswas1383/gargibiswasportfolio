@@ -548,7 +548,7 @@ const startSelectedWorkAutoplay = () => {
   stopSelectedWorkAutoplay();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!selectedWorkInViewport || selectedWorkPaused || projects.length < 2) return;
-  const delay = selectedWorkHasStarted ? 4000 : 0;
+  const delay = selectedWorkHasStarted ? 4000 : 1000;
   selectedWorkHasStarted = true;
   selectedWorkAutoplayTimer = window.setTimeout(() => {
     selectedWorkAutoplayTimer = null;

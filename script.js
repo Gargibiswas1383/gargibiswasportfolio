@@ -222,8 +222,12 @@ const changeProject = (direction) => {
       fromSlot = "right";
       toSlot = forward ? "active" : "hidden";
     } else if (index === newIndex) {
-      fromSlot = "hidden";
-      toSlot = forward ? "right" : "left";
+      return wrapper.animate([
+        { transform: selectedWorkTransform("hidden"), opacity: 0 },
+        { transform: selectedWorkTransform("right"), opacity: 0.92, offset: 0.18 },
+        { transform: selectedWorkTransform("right"), opacity: 0.92, offset: 0.46 },
+        { transform: selectedWorkTransform("left"), opacity: 1 }
+      ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
     }
 
     const midpointSlot = fromSlot === "active"
@@ -547,7 +551,7 @@ const stopSelectedWorkAutoplay = () => {
 const startSelectedWorkAutoplay = () => {
   stopSelectedWorkAutoplay();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!selectedWorkInViewport || selectedWorkPaused || projects.length < 2) return;
+  if (!selectedWorkInViewport || projects.length < 2) return;
   const delay = selectedWorkHasStarted ? 4000 : 1000;
   selectedWorkHasStarted = true;
   selectedWorkAutoplayTimer = window.setTimeout(() => {
@@ -566,26 +570,6 @@ const selectedWorkObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.12 });
 
 if (selectedWorkSection) selectedWorkObserver.observe(selectedWorkSection);
-
-projectList?.addEventListener("mouseenter", () => {
-  selectedWorkPaused = true;
-  stopSelectedWorkAutoplay();
-});
-
-projectList?.addEventListener("mouseleave", () => {
-  selectedWorkPaused = false;
-  startSelectedWorkAutoplay();
-});
-
-projectList?.addEventListener("focusin", () => {
-  selectedWorkPaused = true;
-  stopSelectedWorkAutoplay();
-});
-
-projectList?.addEventListener("focusout", () => {
-  selectedWorkPaused = false;
-  startSelectedWorkAutoplay();
-});
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopSelectedWorkAutoplay();

@@ -2416,6 +2416,28 @@ main > .hero-stage {
 }
 
 #work-gallery .selected-work-image-wrapper::before {
+  display: none;
+}
+
+#work-gallery .selected-work-image-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  border-radius: 18px;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  background: transparent;
+}
+
+#work-gallery .selected-work-image-frame img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+}
+
+#work-gallery .selected-work-image-frame::before {
   position: absolute;
   z-index: 5;
   inset: 0;
@@ -2431,7 +2453,7 @@ main > .hero-stage {
   pointer-events: none;
 }
 
-#work-gallery .selected-work-image-wrapper.is-image-active::before {
+#work-gallery .selected-work-image-wrapper.is-image-active .selected-work-image-frame::before {
   border-width: 2px;
   background:
     linear-gradient(135deg, #FFFFFF 0%, #EFB3B3 52%, #CC3030 100%) border-box;
@@ -2440,18 +2462,18 @@ main > .hero-stage {
     0 10px 24px rgba(204, 48, 48, 0.12);
 }
 
-#work-gallery .selected-work-image-wrapper.is-image-left::before,
-#work-gallery .selected-work-image-wrapper.is-image-right::before {
-  box-shadow: 0 8px 20px rgba(24, 24, 24, 0.08);
+#work-gallery .selected-work-image-wrapper.is-image-left .selected-work-image-frame,
+#work-gallery .selected-work-image-wrapper.is-image-right .selected-work-image-frame {
+  border-radius: 18px;
 }
 
-:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-active::before {
+:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-active .selected-work-image-frame::before {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, #EFB3B3 52%, #CC3030 100%) border-box;
 }
 
-:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-left::before,
-:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-right::before {
+:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-left .selected-work-image-frame::before,
+:root[data-theme="dark"] #work-gallery .selected-work-image-wrapper.is-image-right .selected-work-image-frame::before {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, #D9AAAA 100%) border-box;
 }
@@ -2461,4 +2483,8 @@ main > .hero-stage {
   #work-gallery .selected-work-image-wrapper::before {
     transition: none;
   }
+}
+
+#work-gallery .selected-work-image-wrapper > img {
+  display: none;
 }

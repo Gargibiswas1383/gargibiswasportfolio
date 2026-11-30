@@ -256,8 +256,60 @@ const changeProject = (direction) => {
 
   const heading = document.getElementById("selected-work-active-heading");
   const link = document.getElementById("selected-work-active-link");
-  heading?.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 220, easing: "ease", fill: "forwards" });
-  link?.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 220, easing: "ease", fill: "forwards" });
+  const incomingProject = projects[newIndex];
+  if (link) {
+    link.style.pointerEvents = "none";
+    link.setAttribute("aria-disabled", "true");
+  }
+
+  const headingAndLinkTimeline = (raw) => {
+    if (raw >= 0.30 && raw < 0.45) {
+      const fade = (raw - 0.30) / 0.15;
+      if (heading) {
+        heading.style.opacity = String(1 - fade);
+        heading.style.transform = `translateY(${fade * 8}px)`;
+      }
+      if (link) {
+        link.style.opacity = String(1 - fade);
+        link.style.transform = `translateY(${fade * 8}px)`;
+      }
+    } else if (raw >= 0.45 && raw < 0.65) {
+      if (raw < 0.451) {
+        activeProjectIndex = newIndex;
+        if (heading) {
+          heading.textContent = incomingProject.title;
+          heading.style.opacity = "0";
+          heading.style.transform = "translateY(8px)";
+        }
+        if (link) {
+          link.href = incomingProject.link;
+          link.removeAttribute("aria-disabled");
+          link.style.pointerEvents = "auto";
+        }
+        updateProjectCarousel();
+      }
+      const reveal = (raw - 0.45) / 0.20;
+      if (heading) {
+        heading.style.opacity = String(reveal);
+        heading.style.transform = `translateY(${(1 - reveal) * 8}px)`;
+      }
+      if (link) {
+        link.style.opacity = String(reveal);
+        link.style.transform = `translateY(${(1 - reveal) * 8}px)`;
+      }
+    }
+  };
+
+  const timelineAnimation = animations[0];
+  const updateHeadingTimeline = () => {
+    const timing = timelineAnimation.effect?.getComputedTiming?.();
+    const raw = typeof timing?.progress === "number" ? timing.progress : 0;
+    headingAndLinkTimeline(raw);
+    if (timelineAnimation.playState !== "finished") {
+      requestAnimationFrame(updateHeadingTimeline);
+    }
+  };
+  requestAnimationFrame(updateHeadingTimeline);
 
   Promise.all(animations.map((animation) => animation.finished.catch(() => {}))).then(() => {
     animations.forEach((animation) => animation.cancel());

@@ -152,25 +152,10 @@ const updateProjectCarousel = () => {
     const image = wrapper.querySelector("img");
     const frame = wrapper.querySelector(".selected-work-image-frame");
 
-    const fitFrame = () => {
-      if (!image.naturalWidth || !image.naturalHeight || !frame) return;
-      const outerWidth = wrapper.clientWidth;
-      const outerHeight = wrapper.clientHeight;
-      const ratio = image.naturalWidth / image.naturalHeight;
-      let width = outerWidth;
-      let height = width / ratio;
-
-      if (height > outerHeight) {
-        height = outerHeight;
-        width = height * ratio;
-      }
-
-      frame.style.width = `${width}px`;
-      frame.style.height = `${height}px`;
-    };
-
-    if (image.complete) fitFrame();
-    else image.addEventListener("load", fitFrame, { once: true });
+    if (frame) {
+      frame.style.width = "100%";
+      frame.style.height = "100%";
+    }
 
     wrapper.classList.remove("is-image-active", "is-image-left", "is-image-right", "is-image-hidden");
 

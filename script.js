@@ -223,10 +223,9 @@ const changeProject = (direction) => {
       toSlot = forward ? "active" : "hidden";
     } else if (index === newIndex) {
       return wrapper.animate([
-        { transform: selectedWorkTransform("hidden"), opacity: 0 },
-        { transform: selectedWorkTransform("right"), opacity: 0.92, offset: 0.18 },
+        { transform: selectedWorkTransform("right"), opacity: 0.92 },
         { transform: selectedWorkTransform("right"), opacity: 0.92, offset: 0.46 },
-        { transform: selectedWorkTransform("left"), opacity: 1 }
+        { transform: selectedWorkTransform("right"), opacity: 0.92 }
       ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
     }
 

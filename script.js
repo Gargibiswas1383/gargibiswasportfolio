@@ -85,7 +85,6 @@ const projects = [
 ];
 
 const projectList = document.getElementById("project-list");
-const workToggle = document.getElementById("work-toggle");
 const projectPrevious = document.getElementById("project-prev");
 const projectNext = document.getElementById("project-next");
 const carouselDots = document.getElementById("carousel-dots");
@@ -110,83 +109,61 @@ const sectionTargets = sectionHashes
   .map((href) => document.querySelector(href))
   .filter(Boolean);
 
-let showingAllProjects = true;
 let activeProjectIndex = 0;
 let touchStartX = 0;
 
-const getCarouselProjects = () => showingAllProjects
-  ? projects
-  : projects.filter((project) => project.featured);
+const normalizeIndex = (index, count) => (index + count) % count;
 
 const renderProjects = () => {
   if (!projectList) return;
 
-  const visibleProjects = getCarouselProjects();
-  projectList.innerHTML = `<div class="project-track selected-work-static-track">${visibleProjects
-    .map((project, index) => `
-      <div class="selected-work-static-wrapper" data-project-index="${index}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
-        <article class="project-row${project.reverse ? " reverse" : ""}" style="--project-accent: ${project.accent}; --project-tint: ${project.tint};">
-          <div class="project-image">
-            <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
-            <span class="project-num">${project.number}</span>
-          </div>
-          <div class="project-copy">
-            <p class="project-kicker">Case study · ${project.number}</p>
-            <div class="chips project-tags">${project.tags.map((tag) => `<span>${tag}</span>`).join("")}</div>
-            <h3>${project.title}</h3>
-            <div class="rule"></div>
-            <p>${project.description}</p>
-            <a class="cta cta-dark" href="${project.link}" target="_blank" rel="noopener noreferrer">
-              <span>View Project</span>${iconMarkup.arrowUpRight}
-            </a>
-          </div>
-        </article>
-      </div>`).join("")}</div>`;
+  projectList.innerHTML = `
+    <div class="selected-work-image-stage">
+      ${projects.map((project, index) => `
+        <button class="selected-work-image-wrapper" type="button" data-project-index="${index}" aria-label="Show ${project.title}">
+          <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
+        </button>
+      `).join("")}
+    </div>
+    <div class="selected-work-image-caption" aria-live="polite">
+      <h3 id="selected-work-active-heading"></h3>
+      <a id="selected-work-active-link" class="cta cta-dark" target="_blank" rel="noopener noreferrer">
+        <span>View Project</span>${iconMarkup.arrowUpRight}
+      </a>
+    </div>`;
 
-  activeProjectIndex = 0;
-  carouselDots.innerHTML = visibleProjects
+  carouselDots.innerHTML = projects
     .map((project, index) => `<button class="carousel-dot" type="button" aria-label="Show project ${index + 1}: ${project.title}"></button>`)
     .join("");
 
-  workToggle?.setAttribute("aria-expanded", String(showingAllProjects));
-  if (workToggle) workToggle.textContent = showingAllProjects ? "Show selected work" : "View all projects";
-
+  activeProjectIndex = 0;
   updateProjectCarousel();
 };
 
-const visibleProjectCount = () => projectList?.querySelectorAll(".selected-work-static-wrapper").length || 0;
-
-const normalizeIndex = (index, count) => (index + count) % count;
-
 const updateProjectCarousel = () => {
-  const wrappers = Array.from(projectList?.querySelectorAll(".selected-work-static-wrapper") || []);
+  const wrappers = Array.from(projectList?.querySelectorAll(".selected-work-image-wrapper") || []);
   const dots = Array.from(carouselDots?.querySelectorAll(".carousel-dot") || []);
-  const count = wrappers.length;
-  if (!count) return;
 
-  activeProjectIndex = normalizeIndex(activeProjectIndex, count);
+  activeProjectIndex = normalizeIndex(activeProjectIndex, projects.length);
 
   wrappers.forEach((wrapper, index) => {
-    wrapper.classList.remove("is-selected-work-active", "is-selected-work-left", "is-selected-work-right", "is-selected-work-hidden");
+    wrapper.classList.remove("is-image-active", "is-image-left", "is-image-right", "is-image-hidden");
 
     let position = "hidden";
     if (index === activeProjectIndex) position = "active";
-    else if (index === normalizeIndex(activeProjectIndex - 1, count)) position = "left";
-    else if (index === normalizeIndex(activeProjectIndex + 1, count)) position = "right";
+    else if (index === normalizeIndex(activeProjectIndex - 1, projects.length)) position = "left";
+    else if (index === normalizeIndex(activeProjectIndex + 1, projects.length)) position = "right";
 
-    wrapper.classList.add(`is-selected-work-${position}`);
-    wrapper.setAttribute("aria-hidden", String(position !== "active"));
-
-    const button = wrapper.querySelector(".cta");
-    if (button) {
-      button.style.visibility = position === "active" ? "visible" : "hidden";
-      button.tabIndex = position === "active" ? 0 : -1;
-    }
-
-    wrapper.querySelectorAll("a, button").forEach((control) => {
-      if (control !== button) control.tabIndex = position === "active" ? 0 : -1;
-    });
+    wrapper.classList.add(`is-image-${position}`);
+    wrapper.tabIndex = position === "hidden" ? -1 : 0;
+    wrapper.setAttribute("aria-hidden", String(position === "hidden"));
   });
+
+  const project = projects[activeProjectIndex];
+  const heading = document.getElementById("selected-work-active-heading");
+  const link = document.getElementById("selected-work-active-link");
+  if (heading) heading.textContent = project.title;
+  if (link) link.href = project.link;
 
   dots.forEach((dot, index) => {
     const isActive = index === activeProjectIndex;
@@ -196,9 +173,7 @@ const updateProjectCarousel = () => {
 };
 
 const changeProject = (direction) => {
-  const count = visibleProjectCount();
-  if (count < 2) return;
-  activeProjectIndex = normalizeIndex(activeProjectIndex + direction, count);
+  activeProjectIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
   updateProjectCarousel();
 };
 
@@ -245,8 +220,8 @@ carouselDots?.addEventListener("click", (event) => {
 });
 
 projectList?.addEventListener("click", (event) => {
-  const wrapper = event.target.closest(".selected-work-static-wrapper");
-  if (!wrapper || wrapper.classList.contains("is-selected-work-active") || event.target.closest(".cta")) return;
+  const wrapper = event.target.closest(".selected-work-image-wrapper");
+  if (!wrapper || wrapper.classList.contains("is-image-active")) return;
   activeProjectIndex = Number(wrapper.dataset.projectIndex);
   updateProjectCarousel();
 });
@@ -256,19 +231,13 @@ projectList?.addEventListener("pointerdown", (event) => {
 });
 
 projectList?.addEventListener("pointerup", (event) => {
-  const swipeDistance = event.clientX - touchStartX;
-  if (Math.abs(swipeDistance) > 42) changeProject(swipeDistance > 0 ? -1 : 1);
+  const distance = event.clientX - touchStartX;
+  if (Math.abs(distance) > 42) changeProject(distance > 0 ? -1 : 1);
 });
 
 projectList?.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") changeProject(-1);
   if (event.key === "ArrowRight") changeProject(1);
-});
-
-workToggle?.addEventListener("click", () => {
-  showingAllProjects = !showingAllProjects;
-  renderProjects();
-  workToggle.focus();
 });
 
 const updateHeaderState = () => {

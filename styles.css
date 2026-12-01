@@ -2406,7 +2406,7 @@ main > .hero-stage {
   min-height: 68px;
   max-width: 720px;
   margin: 0 auto 14px;
-  color: var(--text);
+  color: #c92a2a;
   font-size: 26px;
   line-height: 1.35;
 }

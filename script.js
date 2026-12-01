@@ -172,7 +172,10 @@ const updateProjectCarousel = () => {
   const project = projects[activeProjectIndex];
   const heading = document.getElementById("selected-work-active-heading");
   const link = document.getElementById("selected-work-active-link");
-  if (heading) heading.textContent = project.title;
+  if (heading) {
+    heading.textContent = project.title;
+    heading.style.color = "#c92a2a";
+  }
   if (link) link.href = project.link;
 
   dots.forEach((dot, index) => {
@@ -207,6 +210,16 @@ const changeProject = (direction) => {
   const oldLeft = normalizeIndex(activeProjectIndex - 1, projects.length);
   const oldRight = normalizeIndex(activeProjectIndex + 1, projects.length);
   const newIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
+  const nextUpcomingIndex = normalizeIndex(activeProjectIndex + 2, projects.length);
+
+  const upcomingWrapper = wrappers[nextUpcomingIndex];
+  if (upcomingWrapper) {
+    upcomingWrapper.classList.remove("is-image-hidden", "is-image-active", "is-image-left", "is-image-right");
+    upcomingWrapper.classList.add("is-image-right");
+    upcomingWrapper.style.visibility = "visible";
+    upcomingWrapper.style.opacity = "0.92";
+    upcomingWrapper.style.zIndex = "2";
+  }
 
   const animations = wrappers.map((wrapper, index) => {
     let fromSlot = "hidden";
@@ -224,7 +237,6 @@ const changeProject = (direction) => {
     } else if (index === newIndex) {
       return wrapper.animate([
         { transform: selectedWorkTransform("right"), opacity: 0.92 },
-        { transform: selectedWorkTransform("right"), opacity: 0.92, offset: 0.46 },
         { transform: selectedWorkTransform("right"), opacity: 0.92 }
       ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
     }
@@ -268,6 +280,7 @@ const changeProject = (direction) => {
           heading.textContent = incomingProject.title;
           heading.style.opacity = "0";
           heading.style.transform = "translateY(8px)";
+          heading.style.color = "#c92a2a";
         }
         if (link) {
           link.href = incomingProject.link;
@@ -306,12 +319,6 @@ const changeProject = (direction) => {
     activeProjectIndex = newIndex;
     selectedWorkTransitioning = false;
     updateProjectCarousel();
-
-    heading?.getAnimations().forEach((animation) => animation.cancel());
-    link?.getAnimations().forEach((animation) => animation.cancel());
-    heading?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 220, easing: "ease", fill: "forwards" });
-    link?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 220, easing: "ease", fill: "forwards" });
-    startSelectedWorkAutoplay();
   });
 };
 

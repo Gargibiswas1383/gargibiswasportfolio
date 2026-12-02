@@ -200,10 +200,13 @@ const changeProject = (direction) => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     activeProjectIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
     updateProjectCarousel();
+    startSelectedWorkAutoplay();
     return;
   }
 
+  stopSelectedWorkAutoplay();
   selectedWorkTransitioning = true;
+
   const forward = direction > 0;
   const wrappers = Array.from(projectList.querySelectorAll(".selected-work-image-wrapper"));
   const oldActive = activeProjectIndex;
@@ -211,6 +214,26 @@ const changeProject = (direction) => {
   const oldRight = normalizeIndex(activeProjectIndex + 1, projects.length);
   const newIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
   const nextUpcomingIndex = normalizeIndex(activeProjectIndex + 2, projects.length);
+  const incomingProject = projects[newIndex];
+  const heading = document.getElementById("selected-work-active-heading");
+  const link = document.getElementById("selected-work-active-link");
+  let handedOff = false;
+
+  if (link) {
+    link.style.pointerEvents = "none";
+    link.setAttribute("aria-disabled", "true");
+  }
+
+  const positionForSlot = (slot) => {
+    if (slot === "active") return { x: 0, y: 0, scale: 1, rotate: 0 };
+    if (slot === "left") return { x: -300, y: 28, scale: 0.78, rotate: -8 };
+    if (slot === "right") return { x: 300, y: 28, scale: 0.78, rotate: 8 };
+    return { x: 0, y: 42, scale: 0.72, rotate: 0 };
+  };
+
+  const ease = (t) => t * t * (3 - 2 * t);
+  const duration = 1000;
+  const startTime = performance.now();
 
   const upcomingWrapper = wrappers[nextUpcomingIndex];
   if (upcomingWrapper) {
@@ -221,48 +244,47 @@ const changeProject = (direction) => {
     upcomingWrapper.style.zIndex = "2";
   }
 
-  const animations = wrappers.map((wrapper, index) => {
-    let fromSlot = "hidden";
-    let toSlot = "hidden";
+  const animateFrame = (now) => {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const progress = ease(raw);
 
-    if (index === oldActive) {
-      fromSlot = "active";
-      toSlot = forward ? "left" : "right";
-    } else if (index === oldLeft) {
-      fromSlot = "left";
-      toSlot = forward ? "hidden" : "active";
-    } else if (index === oldRight) {
-      fromSlot = "right";
-      toSlot = forward ? "active" : "hidden";
-    } else if (index === newIndex) {
-      return wrapper.animate([
-        { transform: selectedWorkTransform("right"), opacity: 0.92 },
-        { transform: selectedWorkTransform("right"), opacity: 0.92 }
-      ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
-    }
+    wrappers.forEach((wrapper, index) => {
+      let fromSlot = "hidden";
+      let toSlot = "hidden";
 
-    const midpointSlot = fromSlot === "active"
-      ? (forward ? "left" : "right")
-      : (toSlot === "active" ? "active" : "hidden");
+      if (index === oldActive) {
+        fromSlot = "active";
+        toSlot = forward ? "left" : "right";
+      } else if (index === oldLeft) {
+        fromSlot = "left";
+        toSlot = forward ? "hidden" : "active";
+      } else if (index === oldRight) {
+        fromSlot = "right";
+        toSlot = forward ? "active" : "hidden";
+      } else if (index === newIndex) {
+        fromSlot = "right";
+        toSlot = "right";
+      }
 
-    wrapper.style.zIndex = fromSlot === "hidden" ? "1" : "4";
+      const from = positionForSlot(fromSlot);
+      const to = positionForSlot(toSlot);
+      const x = from.x + (to.x - from.x) * progress;
+      const y = from.y + (to.y - from.y) * progress;
+      const scale = from.scale + (to.scale - from.scale) * progress;
+      const rotate = from.rotate + (to.rotate - from.rotate) * progress;
 
-    return wrapper.animate([
-      { transform: selectedWorkTransform(fromSlot), opacity: fromSlot === "hidden" ? 0 : 1 },
-      { transform: selectedWorkTransform(midpointSlot), opacity: midpointSlot === "hidden" ? 0 : 0.92, offset: 0.46 },
-      { transform: selectedWorkTransform(toSlot), opacity: toSlot === "hidden" ? 0 : 1 }
-    ], { duration: 1000, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
-  });
+      let opacity = 1;
+      if (fromSlot === "hidden") opacity = raw < 0.12 ? 0 : Math.min(1, (raw - 0.12) / 0.38);
+      if (toSlot === "hidden") opacity = raw > 0.66 ? Math.max(0, 1 - (raw - 0.66) / 0.34) : opacity;
 
-  const heading = document.getElementById("selected-work-active-heading");
-  const link = document.getElementById("selected-work-active-link");
-  const incomingProject = projects[newIndex];
-  if (link) {
-    link.style.pointerEvents = "none";
-    link.setAttribute("aria-disabled", "true");
-  }
+      wrapper.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale}) rotate(${rotate}deg)`;
+      wrapper.style.opacity = String(opacity);
 
-  const headingAndLinkTimeline = (raw) => {
+      if (toSlot === "active" && raw >= 0.42) wrapper.style.zIndex = "3";
+      else if (fromSlot === "active" && raw >= 0.42) wrapper.style.zIndex = "2";
+      else wrapper.style.zIndex = fromSlot === "hidden" ? "1" : "2";
+    });
+
     if (raw >= 0.30 && raw < 0.45) {
       const fade = (raw - 0.30) / 0.15;
       if (heading) {
@@ -273,14 +295,17 @@ const changeProject = (direction) => {
         link.style.opacity = String(1 - fade);
         link.style.transform = `translateY(${fade * 8}px)`;
       }
-    } else if (raw >= 0.45 && raw < 0.65) {
-      if (raw < 0.451) {
+    }
+
+    if (raw >= 0.45 && raw < 0.65) {
+      if (!handedOff) {
+        handedOff = true;
         activeProjectIndex = newIndex;
         if (heading) {
           heading.textContent = incomingProject.title;
+          heading.style.color = "#c92a2a";
           heading.style.opacity = "0";
           heading.style.transform = "translateY(8px)";
-          heading.style.color = "#c92a2a";
         }
         if (link) {
           link.href = incomingProject.link;
@@ -299,27 +324,30 @@ const changeProject = (direction) => {
         link.style.transform = `translateY(${(1 - reveal) * 8}px)`;
       }
     }
-  };
 
-  const timelineAnimation = animations[0];
-  const updateHeadingTimeline = () => {
-    const timing = timelineAnimation.effect?.getComputedTiming?.();
-    const raw = typeof timing?.progress === "number" ? timing.progress : 0;
-    headingAndLinkTimeline(raw);
-    if (timelineAnimation.playState !== "finished") {
-      requestAnimationFrame(updateHeadingTimeline);
+    if (raw < 1) requestAnimationFrame(animateFrame);
+    else {
+      wrappers.forEach((wrapper) => {
+        wrapper.style.transform = "";
+        wrapper.style.opacity = "";
+        wrapper.style.zIndex = "";
+      });
+      if (heading) {
+        heading.style.opacity = "1";
+        heading.style.transform = "";
+      }
+      if (link) {
+        link.style.opacity = "1";
+        link.style.transform = "";
+      }
+      activeProjectIndex = newIndex;
+      selectedWorkTransitioning = false;
+      updateProjectCarousel();
+      startSelectedWorkAutoplay();
     }
   };
-  requestAnimationFrame(updateHeadingTimeline);
 
-  Promise.all(animations.map((animation) => animation.finished.catch(() => {}))).then(() => {
-    animations.forEach((animation) => animation.cancel());
-    wrappers.forEach((wrapper) => wrapper.style.zIndex = "");
-
-    activeProjectIndex = newIndex;
-    selectedWorkTransitioning = false;
-    updateProjectCarousel();
-  });
+  requestAnimationFrame(animateFrame);
 };
 
 renderProjects();

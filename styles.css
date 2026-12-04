@@ -2505,11 +2505,9 @@ main > .hero-stage {
 
 .relaxdoc-3d-stage {
   position: relative;
-  width: 392px;
-  max-width: 100%;
+  width: 440px;
   height: 520px;
-  overflow: visible;
-  isolation: isolate;
+  max-width: 100%;
 }
 
 .relaxdoc-screen-live {
@@ -2635,20 +2633,23 @@ main > .hero-stage {
 }
 
 @media (max-width: 1100px) {
-  .relaxdoc-3d-stage { width: 340px; }
+  #projects .live-layout {
+    width: min(832px, calc(100vw - 48px));
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    column-gap: 32px;
+  }
+  #projects .relaxdoc-3d-stage { width: 390px; }
 }
 
 @media (max-width: 768px) {
-  #projects .live-image-block.relaxdoc-3d-block { min-height: 500px; }
-  .relaxdoc-3d-stage { width: min(392px, calc(100vw - 32px)); height: 460px; }
-  .relaxdoc-3d-card.is-centre { width: 155px; height: 310px; }
-  .relaxdoc-3d-card.is-inner-left,
-  .relaxdoc-3d-card.is-inner-right { width: 138px; height: 276px; }
-  .relaxdoc-3d-card.is-outer-left,
-  .relaxdoc-3d-card.is-outer-right { width: 98px; height: 196px; }
-}
-
-#projects .live-image-block.relaxdoc-3d-block::before {
-  inset: 8% -12% 18%;
-  filter: blur(24px);
+  #projects .live-layout {
+    width: 100%;
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    margin-left: 0;
+    transform: none;
+  }
+  #projects .relaxdoc-3d-stage {
+    width: min(440px, calc(100vw - 32px));
+  }
 }

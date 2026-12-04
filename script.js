@@ -85,14 +85,14 @@ const projects = [
 ];
 
 const relaxdocScreens = [
-  { name: "Login", phone: "./assets/1.png", panel: "./assets/relaxdoc-derived/1-panel.png" },
-  { name: "Home", phone: "./assets/2.png", panel: "./assets/relaxdoc-derived/2-panel.png" },
-  { name: "Popular Categories", phone: "./assets/3.png", panel: "./assets/relaxdoc-derived/3-panel.png" },
-  { name: "Nutritional Drinks", phone: "./assets/4.png", panel: "./assets/relaxdoc-derived/4-panel.png" },
-  { name: "Medical Equipment", phone: "./assets/5.png", panel: "./assets/relaxdoc-derived/5-panel.png" },
-  { name: "Product Details", phone: "./assets/6.png", panel: "./assets/relaxdoc-derived/6-panel.png" },
-  { name: "Loan Assistance", phone: "./assets/7.png", panel: "./assets/relaxdoc-derived/7-panel.png" },
-  { name: "My Profile", phone: "./assets/8.png", panel: "./assets/relaxdoc-derived/8-panel.png" }
+  { name: "Login", phone: "./assets/1-transparent.png", panel: "./assets/relaxdoc-derived/1-panel.png" },
+  { name: "Home", phone: "./assets/2-transparent.png", panel: "./assets/relaxdoc-derived/2-panel.png" },
+  { name: "Popular Categories", phone: "./assets/3-transparent.png", panel: "./assets/relaxdoc-derived/3-panel.png" },
+  { name: "Nutritional Drinks", phone: "./assets/4-transparent.png", panel: "./assets/relaxdoc-derived/4-panel.png" },
+  { name: "Medical Equipment", phone: "./assets/5-transparent.png", panel: "./assets/relaxdoc-derived/5-panel.png" },
+  { name: "Product Details", phone: "./assets/6-transparent.png", panel: "./assets/relaxdoc-derived/6-panel.png" },
+  { name: "Loan Assistance", phone: "./assets/7-transparent.png", panel: "./assets/relaxdoc-derived/7-panel.png" },
+  { name: "My Profile", phone: "./assets/8-transparent.png", panel: "./assets/relaxdoc-derived/8-panel.png" }
 ];
 
 const projectList = document.getElementById("project-list");
@@ -632,11 +632,11 @@ let relaxdocInViewport = false;
 const relaxdocModulo = (index) => (index + relaxdocScreens.length) % relaxdocScreens.length;
 
 const relaxdocTransform = (slot) => {
-  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.22, rotateY: -8, rotateZ: 2 };
-  if (slot === "inner-left") return { x: -120, y: 28, z: 40, scale: 0.82, rotateY: 18, rotateZ: -7 };
-  if (slot === "inner-right") return { x: 120, y: 28, z: 40, scale: 0.82, rotateY: -18, rotateZ: 7 };
-  if (slot === "outer-left") return { x: -210, y: 58, z: -20, scale: 0.64, rotateY: 24, rotateZ: -10 };
-  if (slot === "outer-right") return { x: 210, y: 58, z: -20, scale: 0.64, rotateY: -24, rotateZ: 10 };
+  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.06, rotateY: -8, rotateZ: 2 };
+  if (slot === "inner-left") return { x: -150, y: 28, z: 40, scale: 0.86, rotateY: 18, rotateZ: -7 };
+  if (slot === "inner-right") return { x: 150, y: 28, z: 40, scale: 0.86, rotateY: -18, rotateZ: 7 };
+  if (slot === "outer-left") return { x: -260, y: 58, z: -20, scale: 0.68, rotateY: 24, rotateZ: -10 };
+  if (slot === "outer-right") return { x: 260, y: 58, z: -20, scale: 0.68, rotateY: -24, rotateZ: 10 };
   return { x: 0, y: 90, z: -120, scale: 0.55, rotateY: 0, rotateZ: 0 };
 };
 
@@ -773,6 +773,12 @@ const changeRelaxdocScreen = (nextIndex) => {
       relaxdocActiveIndex = normalized;
       relaxdocTransitioning = false;
       updateRelaxdocShowcase();
+      cards.forEach((card, index) => {
+        const offset = relaxdocModulo(index - relaxdocActiveIndex);
+        const visible = offset === 0 || offset === 1 || offset === 2 || offset === 6 || offset === 7;
+        card.style.visibility = visible ? "visible" : "hidden";
+        card.style.opacity = visible ? "1" : "0";
+      });
       scheduleRelaxdocAutoplay(1500);
     }
   };

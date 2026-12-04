@@ -85,14 +85,14 @@ const projects = [
 ];
 
 const relaxdocScreens = [
-  { name: "Login", phone: "./assets/1-transparent.png", panel: "./assets/relaxdoc-derived/1-panel.png" },
-  { name: "Home", phone: "./assets/2-transparent.png", panel: "./assets/relaxdoc-derived/2-panel.png" },
-  { name: "Popular Categories", phone: "./assets/3-transparent.png", panel: "./assets/relaxdoc-derived/3-panel.png" },
-  { name: "Nutritional Drinks", phone: "./assets/4-transparent.png", panel: "./assets/relaxdoc-derived/4-panel.png" },
-  { name: "Medical Equipment", phone: "./assets/5-transparent.png", panel: "./assets/relaxdoc-derived/5-panel.png" },
-  { name: "Product Details", phone: "./assets/6-transparent.png", panel: "./assets/relaxdoc-derived/6-panel.png" },
-  { name: "Loan Assistance", phone: "./assets/7-transparent.png", panel: "./assets/relaxdoc-derived/7-panel.png" },
-  { name: "My Profile", phone: "./assets/8-transparent.png", panel: "./assets/relaxdoc-derived/8-panel.png" }
+  { name: "Login", phone: "./assets/1-transparent.png" },
+  { name: "Home", phone: "./assets/2-transparent.png" },
+  { name: "Popular Categories", phone: "./assets/3-transparent.png" },
+  { name: "Nutritional Drinks", phone: "./assets/4-transparent.png" },
+  { name: "Medical Equipment", phone: "./assets/5-transparent.png" },
+  { name: "Product Details", phone: "./assets/6-transparent.png" },
+  { name: "Loan Assistance", phone: "./assets/7-transparent.png" },
+  { name: "My Profile", phone: "./assets/8-transparent.png" }
 ];
 
 const projectList = document.getElementById("project-list");
@@ -632,17 +632,17 @@ let relaxdocInViewport = false;
 const relaxdocModulo = (index) => (index + relaxdocScreens.length) % relaxdocScreens.length;
 
 const relaxdocTransform = (slot) => {
-  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.06, rotateY: -8, rotateZ: 2 };
-  if (slot === "inner-left") return { x: -150, y: 28, z: 40, scale: 0.86, rotateY: 18, rotateZ: -7 };
-  if (slot === "inner-right") return { x: 150, y: 28, z: 40, scale: 0.86, rotateY: -18, rotateZ: 7 };
-  if (slot === "outer-left") return { x: -260, y: 58, z: -20, scale: 0.68, rotateY: 24, rotateZ: -10 };
-  if (slot === "outer-right") return { x: 260, y: 58, z: -20, scale: 0.68, rotateY: -24, rotateZ: 10 };
-  return { x: 0, y: 90, z: -120, scale: 0.55, rotateY: 0, rotateZ: 0 };
+  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.07, rotateY: 0, rotateZ: 0 };
+  if (slot === "inner-left") return { x: -152, y: 24, z: 40, scale: 0.90, rotateY: 14, rotateZ: -3 };
+  if (slot === "inner-right") return { x: 152, y: 24, z: 40, scale: 0.90, rotateY: -14, rotateZ: 3 };
+  if (slot === "outer-left") return { x: -278, y: 54, z: -20, scale: 0.78, rotateY: 20, rotateZ: -5 };
+  if (slot === "outer-right") return { x: 278, y: 54, z: -20, scale: 0.78, rotateY: -20, rotateZ: 5 };
+  return { x: 390, y: 70, z: -120, scale: 0.72, rotateY: -24, rotateZ: 6 };
 };
 
 const relaxdocApplySlot = (card, slot) => {
   const value = relaxdocTransform(slot);
-  card.className = `relaxdoc-3d-card${slot === "centre" ? " is-centre" : ""}${slot.includes("left") || slot.includes("right") ? ` is-${slot}` : ""}${slot !== "centre" ? " is-panel" : ""}`;
+  card.className = `relaxdoc-3d-card${slot === "centre" ? " is-centre" : ""}${slot.includes("left") || slot.includes("right") ? ` is-${slot}` : ""}`;
   card.style.transform = `translate3d(calc(-50% + ${value.x}px), calc(-50% + ${value.y}px), ${value.z}px) scale(${value.scale}) rotateY(${value.rotateY}deg) rotateZ(${value.rotateZ}deg)`;
   card.style.opacity = slot === "hidden" ? "0" : "1";
   card.style.visibility = slot === "hidden" ? "hidden" : "visible";
@@ -661,11 +661,6 @@ const updateRelaxdocShowcase = () => {
     else if (offset === 2) slot = "outer-right";
 
     relaxdocApplySlot(card, slot);
-    const img = card.querySelector("img");
-    if (img) {
-      img.src = slot === "centre" ? relaxdocScreens[index].phone : relaxdocScreens[index].panel;
-      img.alt = relaxdocScreens[index].name;
-    }
   });
 
   Array.from(relaxdocDots?.querySelectorAll(".relaxdoc-3d-dot") || []).forEach((dot, index) => {
@@ -697,11 +692,9 @@ const renderRelaxdocShowcase = () => {
   });
 
   relaxdocScreens.forEach((screen) => {
-    [screen.phone, screen.panel].forEach((src) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.src = src;
-    });
+    const image = new Image();
+    image.decoding = "async";
+    image.src = screen.phone;
   });
 
   updateRelaxdocShowcase();
@@ -759,12 +752,6 @@ const changeRelaxdocScreen = (nextIndex) => {
       card.style.opacity = newSlot === "hidden" && progress > 0.78 ? "0" : "1";
       card.style.visibility = newSlot === "hidden" && progress > 0.78 ? "hidden" : "visible";
       card.style.zIndex = newSlot === "centre" ? "10" : newSlot.startsWith("inner") ? "7" : newSlot.startsWith("outer") ? "4" : "1";
-
-      const img = card.querySelector("img");
-      if (img) {
-        img.src = newSlot === "centre" ? relaxdocScreens[index].phone : relaxdocScreens[index].panel;
-        img.alt = relaxdocScreens[index].name;
-      }
     });
 
     if (raw < 1) {

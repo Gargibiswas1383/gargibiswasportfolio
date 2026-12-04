@@ -84,6 +84,17 @@ const projects = [
   }
 ];
 
+const relaxdocScreens = [
+  { name: "Login", phone: "./assets/1.png", panel: "./assets/relaxdoc-derived/1-panel.png" },
+  { name: "Home", phone: "./assets/2.png", panel: "./assets/relaxdoc-derived/2-panel.png" },
+  { name: "Popular Categories", phone: "./assets/3.png", panel: "./assets/relaxdoc-derived/3-panel.png" },
+  { name: "Nutritional Drinks", phone: "./assets/4.png", panel: "./assets/relaxdoc-derived/4-panel.png" },
+  { name: "Medical Equipment", phone: "./assets/5.png", panel: "./assets/relaxdoc-derived/5-panel.png" },
+  { name: "Product Details", phone: "./assets/6.png", panel: "./assets/relaxdoc-derived/6-panel.png" },
+  { name: "Loan Assistance", phone: "./assets/7.png", panel: "./assets/relaxdoc-derived/7-panel.png" },
+  { name: "My Profile", phone: "./assets/8.png", panel: "./assets/relaxdoc-derived/8-panel.png" }
+];
+
 const projectList = document.getElementById("project-list");
 const projectPrevious = document.getElementById("project-prev");
 const projectNext = document.getElementById("project-next");
@@ -608,4 +619,188 @@ if (selectedWorkSection) selectedWorkObserver.observe(selectedWorkSection);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopSelectedWorkAutoplay();
   else startSelectedWorkAutoplay();
+});
+
+const relaxdocStage = document.getElementById("relaxdoc-3d-stage");
+const relaxdocTrack = document.getElementById("relaxdoc-3d-track");
+const relaxdocDots = document.getElementById("relaxdoc-3d-dots");
+let relaxdocActiveIndex = 0;
+let relaxdocTimer = null;
+let relaxdocTransitioning = false;
+let relaxdocInViewport = false;
+
+const relaxdocModulo = (index) => (index + relaxdocScreens.length) % relaxdocScreens.length;
+
+const relaxdocTransform = (slot) => {
+  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.22, rotateY: -8, rotateZ: 2 };
+  if (slot === "inner-left") return { x: -120, y: 28, z: 40, scale: 0.82, rotateY: 18, rotateZ: -7 };
+  if (slot === "inner-right") return { x: 120, y: 28, z: 40, scale: 0.82, rotateY: -18, rotateZ: 7 };
+  if (slot === "outer-left") return { x: -210, y: 58, z: -20, scale: 0.64, rotateY: 24, rotateZ: -10 };
+  if (slot === "outer-right") return { x: 210, y: 58, z: -20, scale: 0.64, rotateY: -24, rotateZ: 10 };
+  return { x: 0, y: 90, z: -120, scale: 0.55, rotateY: 0, rotateZ: 0 };
+};
+
+const relaxdocApplySlot = (card, slot) => {
+  const value = relaxdocTransform(slot);
+  card.className = `relaxdoc-3d-card${slot === "centre" ? " is-centre" : ""}${slot.includes("left") || slot.includes("right") ? ` is-${slot}` : ""}${slot !== "centre" ? " is-panel" : ""}`;
+  card.style.transform = `translate3d(calc(-50% + ${value.x}px), calc(-50% + ${value.y}px), ${value.z}px) scale(${value.scale}) rotateY(${value.rotateY}deg) rotateZ(${value.rotateZ}deg)`;
+  card.style.opacity = slot === "hidden" ? "0" : "1";
+  card.style.visibility = slot === "hidden" ? "hidden" : "visible";
+  card.style.zIndex = slot === "centre" ? "10" : slot.startsWith("inner") ? "7" : slot.startsWith("outer") ? "4" : "1";
+};
+
+const updateRelaxdocShowcase = () => {
+  const cards = Array.from(relaxdocTrack?.querySelectorAll(".relaxdoc-3d-card") || []);
+  cards.forEach((card, index) => {
+    const offset = relaxdocModulo(index - relaxdocActiveIndex);
+    let slot = "hidden";
+    if (offset === 0) slot = "centre";
+    else if (offset === 7) slot = "inner-left";
+    else if (offset === 6) slot = "outer-left";
+    else if (offset === 1) slot = "inner-right";
+    else if (offset === 2) slot = "outer-right";
+
+    relaxdocApplySlot(card, slot);
+    const img = card.querySelector("img");
+    if (img) {
+      img.src = slot === "centre" ? relaxdocScreens[index].phone : relaxdocScreens[index].panel;
+      img.alt = relaxdocScreens[index].name;
+    }
+  });
+
+  Array.from(relaxdocDots?.querySelectorAll(".relaxdoc-3d-dot") || []).forEach((dot, index) => {
+    dot.classList.toggle("is-active", index === relaxdocActiveIndex);
+  });
+};
+
+const renderRelaxdocShowcase = () => {
+  if (!relaxdocTrack || !relaxdocDots) return;
+  relaxdocTrack.innerHTML = "";
+  relaxdocDots.innerHTML = "";
+
+  relaxdocScreens.forEach((screen, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "relaxdoc-3d-card";
+    card.dataset.screenIndex = String(index);
+    card.setAttribute("aria-label", `Show ${screen.name}`);
+    card.innerHTML = `<img src="${screen.phone}" alt="${screen.name}" loading="eager" decoding="async" />`;
+    card.addEventListener("click", () => changeRelaxdocScreen(index));
+    relaxdocTrack.appendChild(card);
+
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "relaxdoc-3d-dot";
+    dot.setAttribute("aria-label", `Show ${screen.name}`);
+    dot.addEventListener("click", () => changeRelaxdocScreen(index));
+    relaxdocDots.appendChild(dot);
+  });
+
+  relaxdocScreens.forEach((screen) => {
+    [screen.phone, screen.panel].forEach((src) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = src;
+    });
+  });
+
+  updateRelaxdocShowcase();
+};
+
+renderRelaxdocShowcase();
+
+const stopRelaxdocAutoplay = () => {
+  if (relaxdocTimer) window.clearTimeout(relaxdocTimer);
+  relaxdocTimer = null;
+};
+
+const scheduleRelaxdocAutoplay = (delay = 1500) => {
+  stopRelaxdocAutoplay();
+  if (!relaxdocInViewport) return;
+  relaxdocTimer = window.setTimeout(() => changeRelaxdocScreen(relaxdocActiveIndex + 1), delay);
+};
+
+let relaxdocHasStarted = false;
+
+const changeRelaxdocScreen = (nextIndex) => {
+  if (relaxdocTransitioning) return;
+  const normalized = relaxdocModulo(nextIndex);
+  if (normalized === relaxdocActiveIndex) return;
+
+  stopRelaxdocAutoplay();
+  relaxdocTransitioning = true;
+
+  const cards = Array.from(relaxdocTrack.querySelectorAll(".relaxdoc-3d-card"));
+  const oldActive = relaxdocActiveIndex;
+  const startTime = performance.now();
+  const duration = 900;
+  const ease = (t) => t * t * (3 - 2 * t);
+
+  const animateFrame = (now) => {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const progress = ease(raw);
+
+    cards.forEach((card, index) => {
+      const oldOffset = relaxdocModulo(index - oldActive);
+      const newOffset = relaxdocModulo(index - normalized);
+      const oldSlot = oldOffset === 0 ? "centre" : oldOffset === 7 ? "inner-left" : oldOffset === 6 ? "outer-left" : oldOffset === 1 ? "inner-right" : oldOffset === 2 ? "outer-right" : "hidden";
+      const newSlot = newOffset === 0 ? "centre" : newOffset === 7 ? "inner-left" : newOffset === 6 ? "outer-left" : newOffset === 1 ? "inner-right" : newOffset === 2 ? "outer-right" : "hidden";
+      const from = relaxdocTransform(oldSlot);
+      const to = relaxdocTransform(newSlot);
+
+      const x = from.x + (to.x - from.x) * progress;
+      const y = from.y + (to.y - from.y) * progress;
+      const z = from.z + (to.z - from.z) * progress;
+      const scale = from.scale + (to.scale - from.scale) * progress;
+      const rotateY = from.rotateY + (to.rotateY - from.rotateY) * progress;
+      const rotateZ = from.rotateZ + (to.rotateZ - from.rotateZ) * progress;
+
+      card.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) scale(${scale}) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`;
+      card.style.opacity = newSlot === "hidden" && progress > 0.78 ? "0" : "1";
+      card.style.visibility = newSlot === "hidden" && progress > 0.78 ? "hidden" : "visible";
+      card.style.zIndex = newSlot === "centre" ? "10" : newSlot.startsWith("inner") ? "7" : newSlot.startsWith("outer") ? "4" : "1";
+
+      const img = card.querySelector("img");
+      if (img) {
+        img.src = newSlot === "centre" ? relaxdocScreens[index].phone : relaxdocScreens[index].panel;
+        img.alt = relaxdocScreens[index].name;
+      }
+    });
+
+    if (raw < 1) {
+      requestAnimationFrame(animateFrame);
+    } else {
+      relaxdocActiveIndex = normalized;
+      relaxdocTransitioning = false;
+      updateRelaxdocShowcase();
+      scheduleRelaxdocAutoplay(1500);
+    }
+  };
+
+  requestAnimationFrame(animateFrame);
+};
+
+if (relaxdocStage) {
+  const relaxdocObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      relaxdocInViewport = entry.isIntersecting;
+      if (relaxdocInViewport) {
+        if (!relaxdocHasStarted) {
+          relaxdocHasStarted = true;
+          scheduleRelaxdocAutoplay(1000);
+        } else {
+          scheduleRelaxdocAutoplay(1500);
+        }
+      } else {
+        stopRelaxdocAutoplay();
+      }
+    });
+  }, { threshold: 0.25 });
+  relaxdocObserver.observe(relaxdocStage);
+}
+
+relaxdocDots?.addEventListener("click", (event) => {
+  const dot = event.target.closest(".relaxdoc-3d-dot");
+  if (!dot) return;
+  changeRelaxdocScreen(Array.from(relaxdocDots.children).indexOf(dot));
 });

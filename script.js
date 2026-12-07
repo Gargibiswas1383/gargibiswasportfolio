@@ -630,15 +630,29 @@ let relaxdocTransitioning = false;
 let relaxdocInViewport = false;
 
 const relaxdocModulo = (index) => (index + relaxdocScreens.length) % relaxdocScreens.length;
+let relaxdocGeometry = null;
 
-const relaxdocTransform = (slot) => {
-  if (slot === "centre") return { x: 0, y: 0, z: 110, scale: 1.07, rotateY: 0, rotateZ: 0 };
-  if (slot === "inner-left") return { x: -152, y: 24, z: 40, scale: 0.90, rotateY: 14, rotateZ: -3 };
-  if (slot === "inner-right") return { x: 152, y: 24, z: 40, scale: 0.90, rotateY: -14, rotateZ: 3 };
-  if (slot === "outer-left") return { x: -278, y: 54, z: -20, scale: 0.78, rotateY: 20, rotateZ: -5 };
-  if (slot === "outer-right") return { x: 278, y: 54, z: -20, scale: 0.78, rotateY: -20, rotateZ: 5 };
-  return { x: 390, y: 70, z: -120, scale: 0.72, rotateY: -24, rotateZ: 6 };
+const relaxdocMeasureGeometry = () => {
+  if (!relaxdocStage) return;
+  const width = relaxdocStage.getBoundingClientRect().width;
+  const compact = width < 460;
+  const phoneWidth = compact ? 112 : 140;
+  const baseScale = compact ? 0.96 : 1;
+  const centreWidth = phoneWidth * 1.07 * baseScale;
+  const innerWidth = phoneWidth * 0.90 * baseScale;
+  const outerWidth = phoneWidth * 0.78 * baseScale;
+  const gap = compact ? 8 : 11;
+  relaxdocGeometry = {
+    centre: { x: 0, y: 0, z: 110, scale: 1.07 * baseScale, rotateY: 0, rotateZ: 0 },
+    "inner-left": { x: -(centreWidth * 0.5 + innerWidth * 0.5 + gap), y: 18, z: 40, scale: 0.90 * baseScale, rotateY: 12, rotateZ: -3 },
+    "inner-right": { x: (centreWidth * 0.5 + innerWidth * 0.5 + gap), y: 18, z: 40, scale: 0.90 * baseScale, rotateY: -12, rotateZ: 3 },
+    "outer-left": { x: -(centreWidth * 0.5 + innerWidth + outerWidth * 0.5 + gap * 2), y: 44, z: -20, scale: 0.78 * baseScale, rotateY: 18, rotateZ: -4 },
+    "outer-right": { x: (centreWidth * 0.5 + innerWidth + outerWidth * 0.5 + gap * 2), y: 44, z: -20, scale: 0.78 * baseScale, rotateY: -18, rotateZ: 4 },
+    hidden: { x: width * 0.58, y: 58, z: -120, scale: 0.72 * baseScale, rotateY: -22, rotateZ: 5 }
+  };
 };
+
+const relaxdocTransform = (slot) => relaxdocGeometry?.[slot] || { x: 0, y: 0, z: 0, scale: 1, rotateY: 0, rotateZ: 0 };
 
 const relaxdocApplySlot = (card, slot) => {
   const value = relaxdocTransform(slot);
@@ -654,11 +668,14 @@ const updateRelaxdocShowcase = () => {
   cards.forEach((card, index) => {
     const offset = relaxdocModulo(index - relaxdocActiveIndex);
     let slot = "hidden";
+    const compactShowcase = (relaxdocStage?.getBoundingClientRect().width || 0) < 460;
     if (offset === 0) slot = "centre";
-    else if (offset === 7) slot = "inner-left";
-    else if (offset === 6) slot = "outer-left";
-    else if (offset === 1) slot = "inner-right";
-    else if (offset === 2) slot = "outer-right";
+    else if (!compactShowcase && offset === 7) slot = "inner-left";
+    else if (!compactShowcase && offset === 6) slot = "outer-left";
+    else if (!compactShowcase && offset === 1) slot = "inner-right";
+    else if (!compactShowcase && offset === 2) slot = "outer-right";
+    else if (compactShowcase && offset === 7) slot = "inner-left";
+    else if (compactShowcase && offset === 1) slot = "inner-right";
 
     relaxdocApplySlot(card, slot);
   });
@@ -701,6 +718,15 @@ const renderRelaxdocShowcase = () => {
 };
 
 renderRelaxdocShowcase();
+relaxdocMeasureGeometry();
+
+if (relaxdocStage) {
+  const relaxdocResizeObserver = new ResizeObserver(() => {
+    relaxdocMeasureGeometry();
+    updateRelaxdocShowcase();
+  });
+  relaxdocResizeObserver.observe(relaxdocStage);
+}
 
 const stopRelaxdocAutoplay = () => {
   if (relaxdocTimer) window.clearTimeout(relaxdocTimer);
@@ -736,8 +762,9 @@ const changeRelaxdocScreen = (nextIndex) => {
     cards.forEach((card, index) => {
       const oldOffset = relaxdocModulo(index - oldActive);
       const newOffset = relaxdocModulo(index - normalized);
-      const oldSlot = oldOffset === 0 ? "centre" : oldOffset === 7 ? "inner-left" : oldOffset === 6 ? "outer-left" : oldOffset === 1 ? "inner-right" : oldOffset === 2 ? "outer-right" : "hidden";
-      const newSlot = newOffset === 0 ? "centre" : newOffset === 7 ? "inner-left" : newOffset === 6 ? "outer-left" : newOffset === 1 ? "inner-right" : newOffset === 2 ? "outer-right" : "hidden";
+      const oldSlot = relaxdocSlotForOffset(oldOffset);
+      const newSlot = relaxdocSlotForOffset(newOffset);
+
       const from = relaxdocTransform(oldSlot);
       const to = relaxdocTransform(newSlot);
 
@@ -797,3 +824,15 @@ relaxdocDots?.addEventListener("click", (event) => {
   if (!dot) return;
   changeRelaxdocScreen(Array.from(relaxdocDots.children).indexOf(dot));
 });
+
+const relaxdocSlotForOffset = (offset) => {
+  const compact = (relaxdocStage?.getBoundingClientRect().width || 0) < 460;
+  if (offset === 0) return "centre";
+  if (!compact && offset === 7) return "inner-left";
+  if (!compact && offset === 6) return "outer-left";
+  if (!compact && offset === 1) return "inner-right";
+  if (!compact && offset === 2) return "outer-right";
+  if (compact && offset === 7) return "inner-left";
+  if (compact && offset === 1) return "inner-right";
+  return "hidden";
+};

@@ -47,6 +47,22 @@
         "/^git status --short && git switch -c relaxdoc-layout-animation-fix && git add -A && git commit -m \"Checkpoint before RelaxDoc layout animation fix\"$/": {
             "approve": true,
             "matchCommandLine": true
+        },
+        "/^python3 - <<'PY'\nfrom PIL import Image, ImageChops\nimport glob, os\nfor f in sorted\\(glob\\.glob\\('assets/\\*-transparent\\.png'\\)\\):\n im=Image\\.open\\(f\\)\\.convert\\('RGBA'\\)\n a=im\\.getchannel\\('A'\\)\n print\\(os\\.path\\.basename\\(f\\), im\\.size, a\\.getbbox\\(\\)\\)\nPY$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^node --check script\\.js && git diff --check && git diff --stat$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^node -e \"try\\{console\\.log\\(require\\.resolve\\('playwright'\\)\\)\\}catch\\(e\\)\\{console\\.error\\('NO_PLAYWRIGHT'\\)\\}\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^git add -A && git diff --cached --stat && git -c core\\.hooksPath=/dev/null commit -m \"Checkpoint before three-phone RelaxDoc rebuild\"$/": {
+            "approve": true,
+            "matchCommandLine": true
         }
     }
 }

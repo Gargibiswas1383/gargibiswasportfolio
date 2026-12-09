@@ -2625,3 +2625,14 @@ main > .hero-stage {
     margin-left: -16px;
   }
 }
+
+#projects .live-details {
+  min-width: 0;
+  padding-left: clamp(24px, 4.4vw, 48px);
+}
+
+@media (max-width: 768px) {
+  #projects .live-details {
+    padding-left: 0;
+  }
+}

@@ -628,82 +628,69 @@ let relaxdocActiveIndex = 0;
 let relaxdocTransitioning = false;
 let relaxdocGeometry = null;
 let relaxdocAnimationFrame = null;
-let relaxdocHoldStarted = false;
 
 const relaxdocModulo = (index) => (index + relaxdocScreens.length) % relaxdocScreens.length;
-
-const relaxdocSlotForOffset = (offset) => {
-  if (offset === 0) return "centre";
-  if (!relaxdocGeometry?.compact && offset === 7) return "inner-left";
-  if (!relaxdocGeometry?.compact && offset === 6) return "outer-left";
-  if (!relaxdocGeometry?.compact && offset === 1) return "inner-right";
-  if (!relaxdocGeometry?.compact && offset === 2) return "outer-right";
-  if (relaxdocGeometry?.compact && offset === 7) return "inner-left";
-  if (relaxdocGeometry?.compact && offset === 1) return "inner-right";
-  return "hidden";
-};
 
 const relaxdocMeasureGeometry = () => {
   if (!relaxdocStage) return;
   const width = relaxdocStage.getBoundingClientRect().width;
-  const compact = width < 620;
-  const phoneHeight = compact ? 230 : 520;
-  const phoneWidth = compact ? 115 : 260;
-  const centreScale = 1.07;
-  const innerScale = compact ? 0.92 : 0.92;
-  const outerScale = compact ? 0.82 : 0.82;
-  const gap = compact ? 10 : 12;
-
-  const centreWidth = phoneWidth * centreScale;
-  const innerWidth = phoneWidth * innerScale;
-  const outerWidth = phoneWidth * outerScale;
-  const d1 = centreWidth * 0.5 + innerWidth * 0.5 + gap;
-  const d2 = d1 + innerWidth * 0.5 + outerWidth * 0.5 + gap;
+  const mobile = width < 520;
+  const tablet = width < 620;
+  const centreHeight = mobile ? 220 : tablet ? 360 : 380;
+  const sideHeight = mobile ? 180 : tablet ? 300 : 300;
+  const centreWidth = centreHeight * 0.505;
+  const sideWidth = sideHeight * 0.505;
+  const gap = mobile ? 8 : 12;
+  const d = (centreWidth + sideWidth) * 0.5 + gap;
+  const boundaryX = width * 0.5 + sideWidth * 0.5 + 18;
 
   relaxdocGeometry = {
-    compact,
     width,
-    phoneWidth,
-    phoneHeight,
-    centre: { x: 0, y: 0, z: 110, scale: centreScale, rotateY: 0, rotateZ: 0 },
-    "inner-left": { x: -d1, y: compact ? 12 : 18, z: 38, scale: innerScale, rotateY: 12, rotateZ: -3 },
-    "inner-right": { x: d1, y: compact ? 12 : 18, z: 38, scale: innerScale, rotateY: -12, rotateZ: 3 },
-    "outer-left": { x: -d2, y: compact ? 28 : 42, z: -24, scale: outerScale, rotateY: 18, rotateZ: -4 },
-    "outer-right": { x: d2, y: compact ? 28 : 42, z: -24, scale: outerScale, rotateY: -18, rotateZ: 4 },
-    hidden: {
-      x: compact ? (width * 0.5 + phoneWidth) : (d2 + outerWidth * 0.5 + 34),
-      y: compact ? 34 : 56,
-      z: -120,
-      scale: compact ? 0.74 : 0.72,
-      rotateY: -22,
-      rotateZ: 5
-    }
+    mobile,
+    sideWidth,
+    centre: { x: 0, y: 0, z: 90, height: centreHeight, scale: 1, rotateY: 0, rotateZ: 0 },
+    left: { x: -d, y: 18, z: 20, height: sideHeight, scale: 1, rotateY: 7, rotateZ: -4 },
+    right: { x: d, y: 18, z: 20, height: sideHeight, scale: 1, rotateY: -7, rotateZ: 4 },
+    leftExit: { x: -boundaryX, y: 24, z: -40, height: sideHeight, scale: 0.88, rotateY: 10, rotateZ: -5 },
+    rightEntry: { x: boundaryX, y: 24, z: -40, height: sideHeight, scale: 0.88, rotateY: -10, rotateZ: 5 },
+    hidden: { x: 0, y: 24, z: -80, height: sideHeight, scale: 0.82, rotateY: 0, rotateZ: 0 }
   };
 };
 
-const relaxdocTransform = (slot) => relaxdocGeometry?.[slot] || {
-  x: 0, y: 0, z: 0, scale: 1, rotateY: 0, rotateZ: 0
+const relaxdocEase = (t) => t * t * (3 - 2 * t);
+
+const relaxdocApplyTransform = (card, position) => {
+  card.style.width = `${position.height * 0.505}px`;
+  card.style.height = `${position.height}px`;
+  card.style.transform = `translate3d(calc(-50% + ${position.x}px), calc(-50% + ${position.y}px), ${position.z}px) scale(${position.scale}) rotateY(${position.rotateY}deg) rotateZ(${position.rotateZ}deg)`;
 };
 
-const relaxdocApplySlot = (card, slot) => {
-  if (!relaxdocGeometry) return;
-  const value = relaxdocTransform(slot);
-  card.className = `relaxdoc-3d-card${slot === "centre" ? " is-centre" : ""}${slot.includes("left") || slot.includes("right") ? ` is-${slot}` : ""}`;
-  card.style.width = `${relaxdocGeometry.phoneWidth}px`;
-  card.style.height = `${relaxdocGeometry.phoneHeight}px`;
-  card.style.transform = `translate3d(calc(-50% + ${value.x}px), calc(-50% + ${value.y}px), ${value.z}px) scale(${value.scale}) rotateY(${value.rotateY}deg) rotateZ(${value.rotateZ}deg)`;
-  const hidden = slot === "hidden";
-  card.style.opacity = hidden ? "0" : "1";
-  card.style.visibility = hidden ? "hidden" : "visible";
-  card.style.zIndex = slot === "centre" ? "10" : slot.startsWith("inner") ? "7" : slot.startsWith("outer") ? "4" : "1";
-};
-
-const updateRelaxdocShowcase = () => {
-  if (!relaxdocTrack) return;
+const relaxdocApplyRestState = () => {
+  if (!relaxdocTrack || !relaxdocGeometry) return;
   const cards = Array.from(relaxdocTrack.querySelectorAll(".relaxdoc-3d-card"));
+  const leftIndex = relaxdocModulo(relaxdocActiveIndex - 1);
+  const rightIndex = relaxdocModulo(relaxdocActiveIndex + 1);
+
   cards.forEach((card, index) => {
-    const offset = relaxdocModulo(index - relaxdocActiveIndex);
-    relaxdocApplySlot(card, relaxdocSlotForOffset(offset));
+    card.className = "relaxdoc-3d-card";
+    card.style.opacity = "0";
+    card.style.visibility = "hidden";
+    card.style.zIndex = "1";
+
+    let position = "hidden";
+    if (index === leftIndex) position = "left";
+    else if (index === relaxdocActiveIndex) position = "centre";
+    else if (index === rightIndex) position = "right";
+
+    if (position !== "hidden") {
+      relaxdocApplyTransform(card, relaxdocGeometry[position]);
+      card.classList.add(`is-${position}`);
+      card.style.opacity = "1";
+      card.style.visibility = "visible";
+      card.style.zIndex = position === "centre" ? "10" : "7";
+    } else {
+      relaxdocApplyTransform(card, relaxdocGeometry.hidden);
+    }
   });
 
   Array.from(relaxdocDots?.querySelectorAll(".relaxdoc-3d-dot") || []).forEach((dot, index) => {
@@ -712,8 +699,6 @@ const updateRelaxdocShowcase = () => {
     dot.setAttribute("aria-current", String(active));
   });
 };
-
-const relaxdocEase = (t) => t * t * (3 - 2 * t);
 
 const renderRelaxdocShowcase = async () => {
   if (!relaxdocTrack || !relaxdocDots) return;
@@ -740,61 +725,96 @@ const renderRelaxdocShowcase = async () => {
 
   relaxdocMeasureGeometry();
 
-  const decodedImages = relaxdocScreens.map((screen) => {
+  await Promise.all(relaxdocScreens.map((screen) => {
     const image = new Image();
     image.src = screen.phone;
     return image.decode?.().catch(() => undefined);
-  });
-  await Promise.all(decodedImages);
+  }));
 
-  updateRelaxdocShowcase();
-  relaxdocScheduleAutoplay();
+  relaxdocApplyRestState();
+  relaxdocScheduleAutoplay(1000);
 };
+
+const relaxdocInterpolate = (from, to, progress) => ({
+  x: from.x + (to.x - from.x) * progress,
+  y: from.y + (to.y - from.y) * progress,
+  z: from.z + (to.z - from.z) * progress,
+  height: from.height + (to.height - from.height) * progress,
+  scale: from.scale + (to.scale - from.scale) * progress,
+  rotateY: from.rotateY + (to.rotateY - from.rotateY) * progress,
+  rotateZ: from.rotateZ + (to.rotateZ - from.rotateZ) * progress
+});
 
 const changeRelaxdocScreen = (nextIndex) => {
   if (relaxdocTransitioning || !relaxdocGeometry) return;
   const normalized = relaxdocModulo(nextIndex);
   if (normalized === relaxdocActiveIndex) return;
 
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    relaxdocActiveIndex = normalized;
+    relaxdocApplyRestState();
+    relaxdocScheduleAutoplay(1500);
+    return;
+  }
+
   relaxdocTransitioning = true;
-  relaxdocHoldStarted = false;
   if (relaxdocAnimationFrame) cancelAnimationFrame(relaxdocAnimationFrame);
+  if (relaxdocAutoplayTimer) window.clearTimeout(relaxdocAutoplayTimer);
 
   const cards = Array.from(relaxdocTrack.querySelectorAll(".relaxdoc-3d-card"));
   const oldActive = relaxdocActiveIndex;
+  const outgoingLeftIndex = relaxdocModulo(oldActive - 1);
+  const oldCentreIndex = oldActive;
+  const oldRightIndex = relaxdocModulo(oldActive + 1);
+  const incomingRightIndex = relaxdocModulo(oldActive + 2);
   const startTime = performance.now();
-  const duration = 950;
+  const duration = 1000;
+
+  cards.forEach((card, index) => {
+    if (index === outgoingLeftIndex || index === oldCentreIndex || index === oldRightIndex || index === incomingRightIndex) {
+      card.style.visibility = "visible";
+      card.style.opacity = "1";
+    }
+  });
 
   const animateFrame = (now) => {
     const raw = Math.min(1, (now - startTime) / duration);
     const progress = relaxdocEase(raw);
 
     cards.forEach((card, index) => {
-      const oldSlot = relaxdocSlotForOffset(relaxdocModulo(index - oldActive));
-      const newSlot = relaxdocSlotForOffset(relaxdocModulo(index - normalized));
-      const from = relaxdocTransform(oldSlot);
-      const to = relaxdocTransform(newSlot);
+      let from;
+      let to;
 
-      const x = from.x + (to.x - from.x) * progress;
-      const y = from.y + (to.y - from.y) * progress;
-      const z = from.z + (to.z - from.z) * progress;
-      const scale = from.scale + (to.scale - from.scale) * progress;
-      const rotateY = from.rotateY + (to.rotateY - from.rotateY) * progress;
-      const rotateZ = from.rotateZ + (to.rotateZ - from.rotateZ) * progress;
+      if (index === outgoingLeftIndex) {
+        from = relaxdocGeometry.left;
+        to = relaxdocGeometry.leftExit;
+        card.style.zIndex = "5";
+      } else if (index === oldCentreIndex) {
+        from = relaxdocGeometry.centre;
+        to = relaxdocGeometry.left;
+        card.style.zIndex = progress < 0.55 ? "9" : "7";
+      } else if (index === oldRightIndex) {
+        from = relaxdocGeometry.right;
+        to = relaxdocGeometry.centre;
+        card.style.zIndex = "10";
+      } else if (index === incomingRightIndex) {
+        from = relaxdocGeometry.rightEntry;
+        to = relaxdocGeometry.right;
+        card.style.zIndex = "6";
+      } else {
+        return;
+      }
 
-      card.style.width = `${relaxdocGeometry.phoneWidth}px`;
-      card.style.height = `${relaxdocGeometry.phoneHeight}px`;
-      card.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) scale(${scale}) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`;
+      const position = relaxdocInterpolate(from, to, progress);
+      relaxdocApplyTransform(card, position);
 
-      const becomesVisible = newSlot !== "hidden";
-      const wasVisible = oldSlot !== "hidden";
-      const fadeIn = becomesVisible && !wasVisible ? Math.min(1, progress / 0.22) : 1;
-      const fadeOut = !becomesVisible && wasVisible ? Math.max(0, 1 - progress / 0.78) : 1;
-      const opacity = Math.min(fadeIn, fadeOut);
-      card.style.opacity = String(opacity);
-      card.style.visibility = opacity > 0.02 ? "visible" : "hidden";
-
-      card.style.zIndex = newSlot === "centre" ? "10" : newSlot.startsWith("inner") ? "7" : newSlot.startsWith("outer") ? "4" : "1";
+      if (index === outgoingLeftIndex) {
+        card.style.opacity = String(Math.max(0, 1 - progress * 1.25));
+      } else if (index === incomingRightIndex) {
+        card.style.opacity = String(Math.min(1, progress / 0.18));
+      } else {
+        card.style.opacity = "1";
+      }
     });
 
     if (raw < 1) {
@@ -802,8 +822,7 @@ const changeRelaxdocScreen = (nextIndex) => {
     } else {
       relaxdocActiveIndex = normalized;
       relaxdocTransitioning = false;
-      relaxdocHoldStarted = true;
-      updateRelaxdocShowcase();
+      relaxdocApplyRestState();
       relaxdocScheduleAutoplay(1500);
     }
   };
@@ -829,7 +848,7 @@ relaxdocDots?.addEventListener("click", (event) => {
 if (relaxdocStage) {
   const relaxdocResizeObserver = new ResizeObserver(() => {
     relaxdocMeasureGeometry();
-    if (!relaxdocTransitioning) updateRelaxdocShowcase();
+    if (!relaxdocTransitioning) relaxdocApplyRestState();
   });
   relaxdocResizeObserver.observe(relaxdocStage);
 }

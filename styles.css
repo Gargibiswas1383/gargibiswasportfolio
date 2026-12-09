@@ -2507,10 +2507,11 @@ main > .hero-stage {
 #projects .live-layout {
   width: 100%;
   max-width: 1080px;
+  margin-top: 32px;
   margin-inline: auto;
   grid-template-columns: minmax(0, 55fr) minmax(320px, 45fr);
   column-gap: clamp(48px, 5vw, 64px);
-  row-gap: 28px;
+  row-gap: 24px;
   align-items: center;
   min-width: 0;
 }
@@ -2518,7 +2519,7 @@ main > .hero-stage {
 #projects .live-image-block.relaxdoc-3d-block {
   width: 100%;
   min-width: 0;
-  min-height: 600px;
+  min-height: 540px;
   perspective: 1400px;
   overflow: hidden;
 }
@@ -2530,7 +2531,7 @@ main > .hero-stage {
 .relaxdoc-3d-stage {
   position: relative;
   width: 100%;
-  height: 600px;
+  height: 540px;
   margin-inline: auto;
   overflow: hidden;
   perspective: 1400px;
@@ -2539,7 +2540,7 @@ main > .hero-stage {
 
 .relaxdoc-3d-track {
   position: absolute;
-  inset: 32px 0 46px;
+  inset: 28px 0 34px;
   transform-style: preserve-3d;
   pointer-events: none;
 }
@@ -2557,14 +2558,15 @@ main > .hero-stage {
 }
 
 .relaxdoc-3d-card img {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
   border: 0;
   border-radius: 0;
   background: transparent;
-  filter: drop-shadow(0 18px 22px rgba(18, 18, 18, 0.16));
+  object-fit: contain;
+  filter: drop-shadow(0 16px 20px rgba(18, 18, 18, 0.16));
+  max-width: none;
+  pointer-events: none;
 }
 
 .relaxdoc-3d-card.is-left,
@@ -2574,12 +2576,9 @@ main > .hero-stage {
 }
 
 .relaxdoc-screen-live {
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
-}
-
-.relaxdoc-3d-dots {
-  bottom: 6px;
 }
 
 @media (max-width: 1100px) {
@@ -2587,24 +2586,28 @@ main > .hero-stage {
     grid-template-columns: minmax(0, 55fr) minmax(280px, 45fr);
     column-gap: 48px;
   }
+  #projects .live-image-block.relaxdoc-3d-block,
+  .relaxdoc-3d-stage { min-height: 500px; height: 500px; }
 }
 
 @media (max-width: 768px) {
+  #projects.live-section { padding-top: 48px; padding-bottom: 48px; }
   #projects .live-layout {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 24px;
+    row-gap: 20px;
   }
   #projects .live-image-block.relaxdoc-3d-block,
   .relaxdoc-3d-stage {
-    min-height: 520px;
-    height: 520px;
+    min-height: 500px;
+    height: 500px;
   }
 }
 
 @media (max-width: 520px) {
+  #projects.live-section { padding-top: 40px; padding-bottom: 40px; }
   #projects .live-image-block.relaxdoc-3d-block,
   .relaxdoc-3d-stage {
-    min-height: 430px;
-    height: 430px;
+    min-height: 350px;
+    height: 350px;
   }
 }

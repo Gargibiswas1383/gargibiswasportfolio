@@ -75,6 +75,10 @@
         "/^git add -A && git -c core\\.hooksPath=/dev/null commit -m \"Checkpoint before clipping frame correction\"$/": {
             "approve": true,
             "matchCommandLine": true
+        },
+        "/^git add -A && git -c core\\.hooksPath=/dev/null commit -m \"Checkpoint before RelaxDoc content spacing adjustment\"$/": {
+            "approve": true,
+            "matchCommandLine": true
         }
     }
 }

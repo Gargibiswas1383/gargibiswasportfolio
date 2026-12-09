@@ -2298,6 +2298,11 @@ main > .hero-stage {
   #work-gallery .selected-work-static-wrapper.is-selected-work-right {
     transform: translate(calc(-50% + 54vw), calc(-50% + 20px)) scale(0.72) rotate(5deg);
   }
+
+  .relaxdoc-3d-stage {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 520px) {
@@ -2320,6 +2325,11 @@ main > .hero-stage {
 
   #work-gallery .selected-work-static-wrapper.is-selected-work-right {
     transform: translate(calc(-50% + 60vw), calc(-50% + 18px)) scale(0.66) rotate(4deg);
+  }
+
+  .relaxdoc-3d-stage {
+    width: calc(100% + 32px);
+    margin-left: -16px;
   }
 }
 
@@ -2521,18 +2531,14 @@ main > .hero-stage {
   min-width: 0;
   min-height: 540px;
   perspective: 1400px;
-  overflow: hidden;
-}
-
-#projects .live-details {
-  min-width: 0;
+  overflow: visible;
 }
 
 .relaxdoc-3d-stage {
   position: relative;
-  width: 100%;
+  width: calc(100% + 144px);
   height: 540px;
-  margin-inline: auto;
+  margin-left: -72px;
   overflow: hidden;
   perspective: 1400px;
   perspective-origin: 50% 48%;
@@ -2601,6 +2607,10 @@ main > .hero-stage {
     min-height: 500px;
     height: 500px;
   }
+  .relaxdoc-3d-stage {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 520px) {
@@ -2609,5 +2619,9 @@ main > .hero-stage {
   .relaxdoc-3d-stage {
     min-height: 350px;
     height: 350px;
+  }
+  .relaxdoc-3d-stage {
+    width: calc(100% + 32px);
+    margin-left: -16px;
   }
 }

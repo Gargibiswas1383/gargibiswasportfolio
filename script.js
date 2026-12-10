@@ -133,7 +133,7 @@ const renderProjects = () => {
       ${projects.map((project, index) => `
         <button class="selected-work-image-wrapper" type="button" data-project-index="${index}" aria-label="Show ${project.title}">
           <span class="selected-work-image-frame">
-            <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
+            <img src="${project.image}" alt="${project.title}" loading="eager" decoding="async" />
           </span>
         </button>
       `).join("")}
@@ -151,6 +151,14 @@ const renderProjects = () => {
 
   activeProjectIndex = 0;
   updateProjectCarousel();
+
+  Promise.all(projects.map((project) => {
+    const image = new Image();
+    image.src = project.image;
+    return image.decode?.().catch(() => undefined);
+  })).then(() => {
+    if (selectedWorkInViewport) startSelectedWorkAutoplay(1500);
+  });
 };
 
 const updateProjectCarousel = () => {
@@ -336,13 +344,108 @@ const changeProject = (direction) => {
       }
     }
 
-    if (raw < 1) requestAnimationFrame(animateFrame);
-    else {
+    setTimeout(() => animateFrame(performance.now()), 16);
+  };
+
+  requestAnimationFrame(animateFrame);
+};
+
+const changeProjectCoordinated = (direction) => {
+  if (selectedWorkTransitioning || projects.length < 2) return;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    activeProjectIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
+    updateProjectCarousel();
+    startSelectedWorkAutoplay(1500);
+    return;
+  }
+
+  stopSelectedWorkAutoplay();
+  selectedWorkTransitioning = true;
+
+  const forward = direction > 0;
+  const wrappers = Array.from(projectList.querySelectorAll(".selected-work-image-wrapper"));
+  const oldActive = activeProjectIndex;
+  const oldLeft = normalizeIndex(activeProjectIndex - 1, projects.length);
+  const oldRight = normalizeIndex(activeProjectIndex + 1, projects.length);
+  const newIndex = normalizeIndex(activeProjectIndex + direction, projects.length);
+  const incomingIndex = normalizeIndex(activeProjectIndex + (forward ? 2 : -2), projects.length);
+  const heading = document.getElementById("selected-work-active-heading");
+  const link = document.getElementById("selected-work-active-link");
+
+  const positionForSlot = (slot) => {
+    if (slot === "active") return { x: 0, y: 0, scale: 1, rotate: 0 };
+    if (slot === "left") return { x: -300, y: 28, scale: 0.78, rotate: -8 };
+    if (slot === "right") return { x: 300, y: 28, scale: 0.78, rotate: 8 };
+    return { x: 0, y: 42, scale: 0.72, rotate: 0 };
+  };
+
+  const ease = (t) => t * t * (3 - 2 * t);
+  const duration = 1000;
+  const startTime = performance.now();
+
+  const animateFrame = (now) => {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const progress = ease(raw);
+
+    wrappers.forEach((wrapper, index) => {
+      let fromSlot = "hidden";
+      let toSlot = "hidden";
+
+      if (index === oldActive) {
+        fromSlot = "active";
+        toSlot = forward ? "left" : "right";
+      } else if (index === oldLeft) {
+        fromSlot = "left";
+        toSlot = forward ? "hidden" : "active";
+      } else if (index === oldRight) {
+        fromSlot = "right";
+        toSlot = forward ? "active" : "hidden";
+      } else if (index === incomingIndex) {
+        fromSlot = "hidden";
+        toSlot = forward ? "right" : "left";
+      }
+
+      let from = positionForSlot(fromSlot);
+      let to = positionForSlot(toSlot);
+
+      if (index === incomingIndex) {
+        from = forward
+          ? { x: 430, y: 42, scale: 0.72, rotate: 12 }
+          : { x: -430, y: 42, scale: 0.72, rotate: -12 };
+      }
+
+      const x = from.x + (to.x - from.x) * progress;
+      const y = from.y + (to.y - from.y) * progress;
+      const scale = from.scale + (to.scale - from.scale) * progress;
+      const rotate = from.rotate + (to.rotate - from.rotate) * progress;
+
+      let opacity = 1;
+      if (fromSlot === "hidden") opacity = Math.min(1, raw / 0.18);
+      if (toSlot === "hidden") opacity = Math.max(0, 1 - raw / 0.72);
+
+      wrapper.style.visibility = opacity > 0.02 ? "visible" : "hidden";
+      wrapper.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale}) rotate(${rotate}deg)`;
+      wrapper.style.opacity = String(opacity);
+
+      if (toSlot === "active") wrapper.style.zIndex = "3";
+      else if (fromSlot === "active") wrapper.style.zIndex = progress < 0.55 ? "3" : "2";
+      else wrapper.style.zIndex = fromSlot === "hidden" ? "1" : "2";
+    });
+
+    if (raw < 1) {
+      setTimeout(() => animateFrame(performance.now()), 16);
+    } else {
       wrappers.forEach((wrapper) => {
+        wrapper.style.visibility = "";
         wrapper.style.transform = "";
         wrapper.style.opacity = "";
         wrapper.style.zIndex = "";
       });
+
+      activeProjectIndex = newIndex;
+      updateProjectCarousel();
+
       if (heading) {
         heading.style.opacity = "1";
         heading.style.transform = "";
@@ -350,20 +453,19 @@ const changeProject = (direction) => {
       if (link) {
         link.style.opacity = "1";
         link.style.transform = "";
+        link.removeAttribute("aria-disabled");
+        link.style.pointerEvents = "";
       }
-      activeProjectIndex = newIndex;
+
       selectedWorkTransitioning = false;
-      updateProjectCarousel();
-      startSelectedWorkAutoplay();
+      startSelectedWorkAutoplay(1500);
     }
   };
 
   requestAnimationFrame(animateFrame);
 };
 
-renderProjects();
-
-heroStage?.addEventListener("pointermove", (event) => {
+window.addEventListener("pointermove", (event) => {
   const bounds = heroStage.getBoundingClientRect();
   const x = ((event.clientX - bounds.left) / bounds.width) * 100;
   const y = ((event.clientY - bounds.top) / bounds.height) * 100;
@@ -393,21 +495,25 @@ intentChips.forEach((chip) => {
   });
 });
 
-projectPrevious?.addEventListener("click", () => changeProject(-1));
-projectNext?.addEventListener("click", () => changeProject(1));
+projectPrevious?.addEventListener("click", () => changeProjectCoordinated(-1));
+projectNext?.addEventListener("click", () => changeProjectCoordinated(1));
 
 carouselDots?.addEventListener("click", (event) => {
   const dot = event.target.closest(".carousel-dot");
   if (!dot) return;
-  activeProjectIndex = Array.from(carouselDots.children).indexOf(dot);
-  updateProjectCarousel();
+  const index = Array.from(carouselDots.children).indexOf(dot);
+  if (index !== activeProjectIndex) {
+    const direction = normalizeIndex(index - activeProjectIndex, projects.length) <= projects.length / 2 ? 1 : -1;
+    changeProjectCoordinated(direction);
+  }
 });
 
 projectList?.addEventListener("click", (event) => {
   const wrapper = event.target.closest(".selected-work-image-wrapper");
-  if (!wrapper || wrapper.classList.contains("is-image-active")) return;
-  activeProjectIndex = Number(wrapper.dataset.projectIndex);
-  updateProjectCarousel();
+  if (!wrapper || wrapper.classList.contains("is-image-active") || wrapper.classList.contains("is-image-hidden")) return;
+  const index = Number(wrapper.dataset.projectIndex);
+  if (index === normalizeIndex(activeProjectIndex - 1, projects.length)) changeProjectCoordinated(-1);
+  else if (index === normalizeIndex(activeProjectIndex + 1, projects.length)) changeProjectCoordinated(1);
 });
 
 projectList?.addEventListener("pointerdown", (event) => {
@@ -416,12 +522,12 @@ projectList?.addEventListener("pointerdown", (event) => {
 
 projectList?.addEventListener("pointerup", (event) => {
   const distance = event.clientX - touchStartX;
-  if (Math.abs(distance) > 42) changeProject(distance > 0 ? -1 : 1);
+  if (Math.abs(distance) > 42) changeProjectCoordinated(distance > 0 ? -1 : 1);
 });
 
 projectList?.addEventListener("keydown", (event) => {
-  if (event.key === "ArrowLeft") changeProject(-1);
-  if (event.key === "ArrowRight") changeProject(1);
+  if (event.key === "ArrowLeft") changeProjectCoordinated(-1);
+  if (event.key === "ArrowRight") changeProjectCoordinated(1);
 });
 
 const updateHeaderState = () => {
@@ -593,15 +699,14 @@ const stopSelectedWorkAutoplay = () => {
   selectedWorkAutoplayTimer = null;
 };
 
-const startSelectedWorkAutoplay = () => {
+const startSelectedWorkAutoplay = (delay = 1500) => {
   stopSelectedWorkAutoplay();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!selectedWorkInViewport || projects.length < 2) return;
-  const delay = selectedWorkHasStarted ? 4000 : 1000;
   selectedWorkHasStarted = true;
   selectedWorkAutoplayTimer = window.setTimeout(() => {
     selectedWorkAutoplayTimer = null;
-    changeProject(1);
+    changeProjectCoordinated(1);
   }, delay);
 };
 

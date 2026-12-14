@@ -133,7 +133,7 @@ const renderProjects = () => {
       ${projects.map((project, index) => `
         <button class="selected-work-image-wrapper" type="button" data-project-index="${index}" aria-label="Show ${project.title}">
           <span class="selected-work-image-frame">
-            <img src="${project.image}" alt="${project.title}" loading="eager" decoding="async" />
+            <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" />
           </span>
         </button>
       `).join("")}
@@ -151,14 +151,6 @@ const renderProjects = () => {
 
   activeProjectIndex = 0;
   updateProjectCarousel();
-
-  Promise.all(projects.map((project) => {
-    const image = new Image();
-    image.src = project.image;
-    return image.decode?.().catch(() => undefined);
-  })).then(() => {
-    if (selectedWorkInViewport) startSelectedWorkAutoplay(1500);
-  });
 };
 
 const updateProjectCarousel = () => {
@@ -433,19 +425,13 @@ const changeProjectCoordinated = (direction) => {
       else wrapper.style.zIndex = fromSlot === "hidden" ? "1" : "2";
     });
 
-    if (raw < 1) {
-      setTimeout(() => animateFrame(performance.now()), 16);
-    } else {
+    if (raw < 1) requestAnimationFrame(animateFrame);
+    else {
       wrappers.forEach((wrapper) => {
-        wrapper.style.visibility = "";
         wrapper.style.transform = "";
         wrapper.style.opacity = "";
         wrapper.style.zIndex = "";
       });
-
-      activeProjectIndex = newIndex;
-      updateProjectCarousel();
-
       if (heading) {
         heading.style.opacity = "1";
         heading.style.transform = "";
@@ -453,12 +439,11 @@ const changeProjectCoordinated = (direction) => {
       if (link) {
         link.style.opacity = "1";
         link.style.transform = "";
-        link.removeAttribute("aria-disabled");
-        link.style.pointerEvents = "";
       }
-
+      activeProjectIndex = newIndex;
       selectedWorkTransitioning = false;
-      startSelectedWorkAutoplay(1500);
+      updateProjectCarousel();
+      startSelectedWorkAutoplay();
     }
   };
 

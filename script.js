@@ -940,4 +940,5 @@ if (relaxdocStage) {
   relaxdocResizeObserver.observe(relaxdocStage);
 }
 
+renderProjects();
 renderRelaxdocShowcase();

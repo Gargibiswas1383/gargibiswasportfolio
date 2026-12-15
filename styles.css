@@ -2636,3 +2636,91 @@ main > .hero-stage {
     padding-left: 0;
   }
 }
+
+/* Responsive guardrails for compact phones and intermediate tablet widths. */
+.section,
+.project-copy,
+.live-details,
+.contact-copy,
+.timeline-card,
+.skill-card {
+  min-width: 0;
+}
+
+.section-title,
+.section-subtitle,
+.timeline-card h3,
+.skill-card h3,
+.project-copy h3,
+.live-details h3,
+.contact-copy h3,
+.project-copy p,
+.live-details p,
+.contact-copy p,
+.timeline-card li,
+.contact-pill {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  #work-gallery .project-list {
+    min-height: 560px;
+  }
+
+  #work-gallery .selected-work-image-stage {
+    height: min(400px, calc((100vw - 40px) * 0.8));
+    min-height: 260px;
+  }
+
+  #work-gallery .selected-work-image-wrapper {
+    width: min(500px, calc(100vw - 40px));
+    height: min(320px, calc((100vw - 40px) * 0.64));
+  }
+
+  #work-gallery .selected-work-image-caption {
+    min-height: 172px;
+    margin-top: 20px;
+    padding-inline: 8px;
+  }
+
+  #work-gallery .selected-work-image-caption h3 {
+    min-height: 0;
+    font-size: clamp(18px, 5.5vw, 26px);
+  }
+}
+
+@media (max-width: 360px) {
+  .figma-container,
+  .figma-section,
+  .figma-projects {
+    width: calc(100vw - 24px);
+  }
+
+  .contact-copy {
+    padding: 32px 18px;
+  }
+
+  .contact-copy h3 {
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  .contact-pill {
+    gap: 8px;
+    padding-inline: 14px;
+    font-size: 12px;
+  }
+
+  #work-gallery .project-list {
+    min-height: 500px;
+  }
+
+  #work-gallery .selected-work-image-stage {
+    min-height: 232px;
+  }
+
+  #work-gallery .selected-work-image-caption {
+    min-height: 156px;
+    margin-top: 12px;
+  }
+}
